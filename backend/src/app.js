@@ -13,6 +13,8 @@ import { TransactionService } from './services/transaction.service.js';
 import { SavingService } from './services/saving.service.js';
 import { DebtService } from './services/debt.service.js';
 import { ChatService } from './services/chat.service.js';
+import { CoaService } from './services/coa.service.js';
+import { PoService } from './services/po.service.js';
 import { fcmService } from './services/fcm.service.js';
 import { authenticateJWT, requireAdmin } from './middleware/auth.middleware.js';
 import { rateLimiter } from './middleware/rate_limit.middleware.js';
@@ -383,6 +385,117 @@ app.get('/api/v1/company/capital-investments', authenticateJWT, async (req, res)
     res.json(data);
   } catch (err) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+// ======================= COA (CHART OF ACCOUNTS) ROUTES =======================
+app.get('/api/v1/company/coa', authenticateJWT, async (req, res) => {
+  try {
+    const user = await AuthService.getUserById(req.user.id);
+    if (!user || !user.company_id) {
+      return res.json([]);
+    }
+    const paymentOnly = req.query.paymentOnly === 'true';
+    const includeInactive = req.query.includeInactive === 'true';
+    const list = await CoaService.getCoaList(user.company_id, { paymentOnly, includeInactive });
+    res.json(list);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/v1/company/coa', authenticateJWT, async (req, res) => {
+  try {
+    const user = await AuthService.getUserById(req.user.id);
+    if (!user || !user.company_id) {
+      return res.status(400).json({ error: 'Pengguna belum terhubung ke perusahaan' });
+    }
+    const coa = await CoaService.createCoa(user.company_id, req.body);
+    res.status(201).json(coa);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.put('/api/v1/company/coa/:id', authenticateJWT, async (req, res) => {
+  try {
+    const user = await AuthService.getUserById(req.user.id);
+    if (!user || !user.company_id) {
+      return res.status(400).json({ error: 'Pengguna belum terhubung ke perusahaan' });
+    }
+    const coa = await CoaService.updateCoa(user.company_id, Number(req.params.id), req.body);
+    res.json(coa);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.delete('/api/v1/company/coa/:id', authenticateJWT, async (req, res) => {
+  try {
+    const user = await AuthService.getUserById(req.user.id);
+    if (!user || !user.company_id) {
+      return res.status(400).json({ error: 'Pengguna belum terhubung ke perusahaan' });
+    }
+    const result = await CoaService.deleteCoa(user.company_id, Number(req.params.id));
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// ======================= PURCHASE ORDER (PO) ROUTES =======================
+app.get('/api/v1/company/purchase-orders', authenticateJWT, async (req, res) => {
+  try {
+    const user = await AuthService.getUserById(req.user.id);
+    if (!user || !user.company_id) {
+      return res.json({ summary: { total_po_amount: 0, total_paid_amount: 0, total_remaining_amount: 0, count: 0 }, items: [] });
+    }
+    const result = await PoService.getPurchaseOrders(user.company_id, {
+      projectId: req.query.projectId || null,
+      paymentStatus: req.query.paymentStatus || null
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/v1/company/purchase-orders', authenticateJWT, async (req, res) => {
+  try {
+    const user = await AuthService.getUserById(req.user.id);
+    if (!user || !user.company_id) {
+      return res.status(400).json({ error: 'Pengguna belum terhubung ke perusahaan' });
+    }
+    const po = await PoService.createPurchaseOrder(user.company_id, user.id, req.body);
+    res.status(201).json(po);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.get('/api/v1/company/purchase-orders/:id', authenticateJWT, async (req, res) => {
+  try {
+    const user = await AuthService.getUserById(req.user.id);
+    if (!user || !user.company_id) {
+      return res.status(400).json({ error: 'Pengguna belum terhubung ke perusahaan' });
+    }
+    const po = await PoService.getPurchaseOrderById(user.company_id, Number(req.params.id));
+    res.json(po);
+  } catch (err) {
+    res.status(404).json({ error: err.message });
+  }
+});
+
+app.post('/api/v1/company/purchase-orders/:id/payments', authenticateJWT, async (req, res) => {
+  try {
+    const user = await AuthService.getUserById(req.user.id);
+    if (!user || !user.company_id) {
+      return res.status(400).json({ error: 'Pengguna belum terhubung ke perusahaan' });
+    }
+    const result = await PoService.recordPoPayment(user.company_id, user.id, Number(req.params.id), req.body);
+    res.status(201).json(result);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
   }
 });
 

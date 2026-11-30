@@ -12,6 +12,8 @@ import '../../models/category_model.dart';
 import '../../models/transaction_model.dart';
 import '../../models/saving_model.dart';
 import '../../models/project_model.dart';
+import '../../models/coa_model.dart';
+import '../../models/po_model.dart';
 import '../../widgets/family_switcher.dart';
 import '../history/history_screen.dart';
 import '../savings/savings_screen.dart';
@@ -4790,6 +4792,10 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                   _buildCompanySubTabChip(2, 'Outstanding', Icons.receipt_long_rounded),
                   const SizedBox(width: 8),
                   _buildCompanySubTabChip(3, 'Modal (Hutang)', Icons.handshake_rounded),
+                  const SizedBox(width: 8),
+                  _buildCompanySubTabChip(4, 'PO', Icons.shopping_cart_checkout_rounded),
+                  const SizedBox(width: 8),
+                  _buildCompanySubTabChip(5, 'Akun COA', Icons.account_tree_rounded),
                 ],
               ),
             ),
@@ -4801,6 +4807,10 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
               _buildCompanyOutstandingProjectsSection(finance),
             ] else if (_companySubTab == 3) ...[
               _buildCompanyCapitalInvestmentsSection(finance),
+            ] else if (_companySubTab == 4) ...[
+              _buildCompanyPoSection(finance),
+            ] else if (_companySubTab == 5) ...[
+              _buildCompanyCoaSection(finance),
             ] else ...[
             // 3. DAFTAR PROYEK PERUSAHAAN
             Row(
@@ -5545,6 +5555,665 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
       ),
       child: Center(
         child: Text(message, style: const TextStyle(fontSize: 12.5, color: AppTheme.textSecondary)),
+      ),
+    );
+  }
+
+  // ======================= SECTION: PURCHASE ORDER (PO) MULTI-REKENING =======================
+  Widget _buildCompanyPoSection(FinanceProvider finance) {
+    final summary = finance.poSummary;
+    final orders = finance.purchaseOrders;
+    final totalPo = int.tryParse(summary['total_po_amount']?.toString() ?? '0') ?? 0;
+    final totalPaid = int.tryParse(summary['total_paid_amount']?.toString() ?? '0') ?? 0;
+    final totalRem = int.tryParse(summary['total_remaining_amount']?.toString() ?? '0') ?? 0;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Row(
+              children: [
+                Icon(Icons.shopping_cart_checkout_rounded, size: 18, color: Color(0xFF1C1C1E)),
+                SizedBox(width: 6),
+                Text('Purchase Order (PO)', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+              ],
+            ),
+            GestureDetector(
+              onTap: () => _showCreatePoModal(context),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(color: const Color(0xFF1C1C1E), borderRadius: BorderRadius.circular(8)),
+                child: const Text('+ Input PO', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white)),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(child: _buildMiniKpiTile('Total PO', _formatRupiah(totalPo), const Color(0xFF1C1C1E))),
+            const SizedBox(width: 8),
+            Expanded(child: _buildMiniKpiTile('Sudah Dibayar', _formatRupiah(totalPaid), AppTheme.incomeGreen)),
+            const SizedBox(width: 8),
+            Expanded(child: _buildMiniKpiTile('Sisa Tagihan PO', _formatRupiah(totalRem), AppTheme.expenseRed)),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (orders.isEmpty)
+          _buildEmptyReportBox('Belum ada Purchase Order (PO). Tekan "+ Input PO" untuk mencatat PO baru.')
+        else
+          ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: orders.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 10),
+            itemBuilder: (ctx, idx) {
+              final po = orders[idx];
+              final isPaid = po.paymentStatus == 'paid';
+              final isPartial = po.paymentStatus == 'partial';
+              final statusColor = isPaid
+                  ? AppTheme.incomeGreen
+                  : (isPartial ? const Color(0xFFF59E0B) : AppTheme.expenseRed);
+              final statusLabel = isPaid ? 'Lunas' : (isPartial ? 'Sebagian' : 'Belum Lunas');
+
+              return Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '${po.poNumber} • ${po.vendorName}',
+                            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: statusColor.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(statusLabel, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: statusColor)),
+                        ),
+                      ],
+                    ),
+                    if (po.projectName != null || (po.description?.isNotEmpty ?? false)) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        [if (po.projectName != null) 'Proyek: ${po.projectName}', if (po.description?.isNotEmpty ?? false) po.description!].join(' • '),
+                        style: const TextStyle(fontSize: 11.5, color: AppTheme.textSecondary),
+                      ),
+                    ],
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('Total: ${_formatRupiah(po.totalAmount)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                        Text('Sisa: ${_formatRupiah(po.remainingAmount)}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: statusColor)),
+                      ],
+                    ),
+                    if (po.payments.isNotEmpty) ...[
+                      const Divider(height: 16),
+                      const Text('Riwayat Pembayaran (COA):', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppTheme.textSecondary)),
+                      const SizedBox(height: 4),
+                      ...po.payments.map((pay) => Padding(
+                        padding: const EdgeInsets.only(bottom: 3),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '${pay.coaCode ?? ""} ${pay.coaName ?? "COA"} (${pay.paymentDate})${pay.referenceNo != null ? " • ${pay.referenceNo}" : ""}',
+                                style: const TextStyle(fontSize: 11, color: AppTheme.textPrimary),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            Text(_formatRupiah(pay.amount), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppTheme.incomeGreen)),
+                          ],
+                        ),
+                      )),
+                    ],
+                    if (!isPaid) ...[
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          onPressed: () => _showSplitPoPaymentModal(context, po),
+                          icon: const Icon(Icons.payments_rounded, size: 15),
+                          label: const Text('Bayar PO (Split Rekening COA)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF1C1C1E),
+                            foregroundColor: Colors.white,
+                            minimumSize: const Size(0, 38),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              );
+            },
+          ),
+      ],
+    );
+  }
+
+  // ======================= SECTION: DAFTAR AKUN COA =======================
+  Widget _buildCompanyCoaSection(FinanceProvider finance) {
+    final accounts = finance.coaAccounts;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Row(
+              children: [
+                Icon(Icons.account_tree_rounded, size: 18, color: Color(0xFF1C1C1E)),
+                SizedBox(width: 6),
+                Text('Daftar Akun COA', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+              ],
+            ),
+            GestureDetector(
+              onTap: () => _showCreateCoaModal(context),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(color: const Color(0xFF1C1C1E), borderRadius: BorderRadius.circular(8)),
+                child: const Text('+ Tambah Akun', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white)),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        if (accounts.isEmpty)
+          _buildEmptyReportBox('Daftar Akun COA sedang dimuat atau belum tersedia.')
+        else
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: accounts.length,
+              separatorBuilder: (_, __) => const Divider(height: 1),
+              itemBuilder: (ctx, idx) {
+                final coa = accounts[idx];
+                return ListTile(
+                  dense: true,
+                  leading: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF1F5F9),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(coa.code, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
+                  ),
+                  title: Text(coa.name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                  subtitle: Text(
+                    'Tipe: ${coa.accountType.toUpperCase()}${coa.isPaymentAccount ? " • Rekening Pembayaran PO" : ""}',
+                    style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+                  ),
+                  trailing: coa.isPaymentAccount
+                      ? const Icon(Icons.check_circle_rounded, size: 16, color: AppTheme.incomeGreen)
+                      : null,
+                );
+              },
+            ),
+          ),
+      ],
+    );
+  }
+
+  // ======================= MODAL: INPUT PO (DENGAN OPSI SPLIT PAYMENT) =======================
+  void _showCreatePoModal(BuildContext context) {
+    final finance = context.read<FinanceProvider>();
+    final paymentCoas = finance.paymentCoaAccounts;
+    final poNumberCtrl = TextEditingController(text: 'PO/${DateTime.now().year}/${(finance.purchaseOrders.length + 1).toString().padLeft(3, '0')}');
+    final vendorCtrl = TextEditingController();
+    final descCtrl = TextEditingController();
+    final amountCtrl = TextEditingController();
+    final issueDateCtrl = TextEditingController(text: DateTime.now().toIso8601String().split('T')[0]);
+    int? selectedProjectId = finance.projects.isNotEmpty ? finance.projects.first.id : null;
+    bool payNow = false;
+    final List<Map<String, dynamic>> splitRows = [
+      {
+        'coaId': paymentCoas.isNotEmpty ? paymentCoas.first.id : null,
+        'amountCtrl': TextEditingController(),
+        'refCtrl': TextEditingController(),
+      }
+    ];
+    bool isSaving = false;
+    String? errorText;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) {
+          final totalPo = int.tryParse(amountCtrl.text.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+          final totalSplit = splitRows.fold<int>(
+            0,
+            (sum, r) => sum + (int.tryParse((r['amountCtrl'] as TextEditingController).text.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0),
+          );
+
+          return Container(
+            constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.92),
+            decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+            padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom + 24, left: 20, right: 20, top: 12),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(child: Container(width: 36, height: 4, margin: const EdgeInsets.only(bottom: 16), decoration: BoxDecoration(color: const Color(0xFFD1D1D6), borderRadius: BorderRadius.circular(2.5)))),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Input Purchase Order (PO)', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                      GestureDetector(onTap: () => Navigator.pop(ctx), child: const Icon(Icons.close_rounded, size: 20, color: AppTheme.textSecondary)),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  if (errorText != null)
+                    Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(errorText!, style: const TextStyle(color: AppTheme.expenseRed, fontSize: 12))),
+                  _buildCompactInput(poNumberCtrl, 'Nomor PO *', Icons.confirmation_number_outlined),
+                  const SizedBox(height: 10),
+                  _buildCompactInput(vendorCtrl, 'Nama Vendor / Supplier *', Icons.storefront_rounded),
+                  const SizedBox(height: 10),
+                  if (finance.projects.isNotEmpty) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(color: AppTheme.iosBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppTheme.iosDivider, width: 0.8)),
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<int?>(
+                          value: selectedProjectId,
+                          isExpanded: true,
+                          items: [
+                            const DropdownMenuItem<int?>(value: null, child: Text('Tanpa Proyek (Umum)', style: TextStyle(fontSize: 13))),
+                            ...finance.projects.map((p) => DropdownMenuItem<int?>(value: p.id, child: Text('Proyek: ${p.name}', style: const TextStyle(fontSize: 13)))),
+                          ],
+                          onChanged: (v) => setModalState(() => selectedProjectId = v),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  _buildCompactInput(descCtrl, 'Deskripsi Barang / Jasa', Icons.notes_rounded),
+                  const SizedBox(height: 10),
+                  _buildCompactInput(amountCtrl, 'Total Nominal PO (Rp) *', Icons.attach_money_rounded, isNumber: true, onChanged: (_) => setModalState(() {})),
+                  const SizedBox(height: 10),
+                  _buildCompactInput(issueDateCtrl, 'Tanggal PO (YYYY-MM-DD)', Icons.date_range_rounded),
+                  const SizedBox(height: 10),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Langsung Bayar (Bisa Split Rekening COA)', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                    value: payNow,
+                    onChanged: (v) => setModalState(() => payNow = v),
+                  ),
+                  if (payNow) ...[
+                    _buildSplitPaymentRowsEditor(
+                      paymentCoas: paymentCoas,
+                      splitRows: splitRows,
+                      remainingTarget: totalPo,
+                      totalSplit: totalSplit,
+                      setModalState: setModalState,
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: isSaving
+                        ? null
+                        : () async {
+                            final vendor = vendorCtrl.text.trim();
+                            if (vendor.isEmpty || totalPo <= 0) {
+                              setModalState(() => errorText = 'Nama vendor dan total PO wajib diisi');
+                              return;
+                            }
+                            List<Map<String, dynamic>>? initPay;
+                            if (payNow) {
+                              if (totalSplit <= 0 || totalSplit > totalPo) {
+                                setModalState(() => errorText = 'Total split payment harus > 0 dan tidak melebihi Total PO');
+                                return;
+                              }
+                              initPay = [];
+                              for (final r in splitRows) {
+                                final coaId = r['coaId'] as int?;
+                                final amt = int.tryParse((r['amountCtrl'] as TextEditingController).text.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+                                final ref = (r['refCtrl'] as TextEditingController).text.trim();
+                                if (coaId == null || amt <= 0) {
+                                  setModalState(() => errorText = 'Semua baris split harus memilih Akun COA dan nominal > 0');
+                                  return;
+                                }
+                                initPay.add({'coa_id': coaId, 'amount': amt, if (ref.isNotEmpty) 'reference_no': ref});
+                              }
+                            }
+                            setModalState(() { isSaving = true; errorText = null; });
+                            final ok = await finance.createPurchaseOrder(
+                              poNumber: poNumberCtrl.text.trim(),
+                              vendorName: vendor,
+                              totalAmount: totalPo,
+                              projectId: selectedProjectId,
+                              description: descCtrl.text.trim(),
+                              issueDate: issueDateCtrl.text.trim(),
+                              initialPayments: initPay,
+                            );
+                            if (ok && mounted) {
+                              if (ctx.mounted) Navigator.pop(ctx);
+                            } else if (mounted) {
+                              setModalState(() { isSaving = false; errorText = finance.errorMessage ?? 'Gagal menyimpan PO'; });
+                            }
+                          },
+                    style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1C1C1E), foregroundColor: Colors.white, minimumSize: const Size(double.infinity, 46), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                    child: isSaving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)) : const Text('Simpan Purchase Order', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  // ======================= MODAL: BAYAR PO (SPLIT PAYMENT MULTI-REKENING) =======================
+  void _showSplitPoPaymentModal(BuildContext context, PurchaseOrderModel po) {
+    final finance = context.read<FinanceProvider>();
+    final paymentCoas = finance.paymentCoaAccounts;
+    final dateCtrl = TextEditingController(text: DateTime.now().toIso8601String().split('T')[0]);
+    final List<Map<String, dynamic>> splitRows = [
+      {
+        'coaId': paymentCoas.isNotEmpty ? paymentCoas.first.id : null,
+        'amountCtrl': TextEditingController(text: po.remainingAmount.toString()),
+        'refCtrl': TextEditingController(),
+      }
+    ];
+    bool isSaving = false;
+    String? errorText;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) {
+          final totalSplit = splitRows.fold<int>(
+            0,
+            (sum, r) => sum + (int.tryParse((r['amountCtrl'] as TextEditingController).text.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0),
+          );
+          return Container(
+            constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.9),
+            decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+            padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom + 24, left: 20, right: 20, top: 12),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(child: Container(width: 36, height: 4, margin: const EdgeInsets.only(bottom: 16), decoration: BoxDecoration(color: const Color(0xFFD1D1D6), borderRadius: BorderRadius.circular(2.5)))),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(child: Text('Bayar ${po.poNumber} (Split COA)', style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                      GestureDetector(onTap: () => Navigator.pop(ctx), child: const Icon(Icons.close_rounded, size: 20, color: AppTheme.textSecondary)),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text('Sisa Tagihan: ${_formatRupiah(po.remainingAmount)} • Vendor: ${po.vendorName}', style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
+                  const SizedBox(height: 12),
+                  if (errorText != null)
+                    Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(errorText!, style: const TextStyle(color: AppTheme.expenseRed, fontSize: 12))),
+                  _buildCompactInput(dateCtrl, 'Tanggal Pembayaran (YYYY-MM-DD)', Icons.date_range_rounded),
+                  const SizedBox(height: 12),
+                  _buildSplitPaymentRowsEditor(
+                    paymentCoas: paymentCoas,
+                    splitRows: splitRows,
+                    remainingTarget: po.remainingAmount,
+                    totalSplit: totalSplit,
+                    setModalState: setModalState,
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: isSaving
+                        ? null
+                        : () async {
+                            if (totalSplit <= 0 || totalSplit > po.remainingAmount) {
+                              setModalState(() => errorText = 'Total split harus > 0 dan tidak melebihi sisa tagihan (${_formatRupiah(po.remainingAmount)})');
+                              return;
+                            }
+                            final splits = <Map<String, dynamic>>[];
+                            for (final r in splitRows) {
+                              final coaId = r['coaId'] as int?;
+                              final amt = int.tryParse((r['amountCtrl'] as TextEditingController).text.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+                              final ref = (r['refCtrl'] as TextEditingController).text.trim();
+                              if (coaId == null || amt <= 0) {
+                                setModalState(() => errorText = 'Semua baris split harus memilih Akun COA dan nominal > 0');
+                                return;
+                              }
+                              splits.add({'coa_id': coaId, 'amount': amt, if (ref.isNotEmpty) 'reference_no': ref});
+                            }
+                            setModalState(() { isSaving = true; errorText = null; });
+                            final ok = await finance.recordPoSplitPayment(poId: po.id, splits: splits, paymentDate: dateCtrl.text.trim());
+                            if (ok && mounted) {
+                              if (ctx.mounted) Navigator.pop(ctx);
+                            } else if (mounted) {
+                              setModalState(() { isSaving = false; errorText = finance.errorMessage ?? 'Gagal mencatat pembayaran PO'; });
+                            }
+                          },
+                    style: ElevatedButton.styleFrom(backgroundColor: AppTheme.incomeGreen, foregroundColor: Colors.white, minimumSize: const Size(double.infinity, 46), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                    child: isSaving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)) : Text('Bayar ${_formatRupiah(totalSplit)} Sekarang', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildSplitPaymentRowsEditor({
+    required List<CoaAccountModel> paymentCoas,
+    required List<Map<String, dynamic>> splitRows,
+    required int remainingTarget,
+    required int totalSplit,
+    required StateSetter setModalState,
+  }) {
+    final sisaSetelah = remainingTarget - totalSplit;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ...List.generate(splitRows.length, (i) {
+          final row = splitRows[i];
+          final amtCtrl = row['amountCtrl'] as TextEditingController;
+          final refCtrl = row['refCtrl'] as TextEditingController;
+          final currentAmt = int.tryParse(amtCtrl.text.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+
+          return Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Text('Rekening #${i + 1}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                    const Spacer(),
+                    if (remainingTarget > 0)
+                      GestureDetector(
+                        onTap: () {
+                          final otherSum = totalSplit - currentAmt;
+                          final fill = (remainingTarget - otherSum).clamp(0, remainingTarget);
+                          amtCtrl.text = fill.toString();
+                          setModalState(() {});
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(color: const Color(0xFFE0E7FF), borderRadius: BorderRadius.circular(6)),
+                          child: const Text('Isi Sisa', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFF4338CA))),
+                        ),
+                      ),
+                    if (splitRows.length > 1) ...[
+                      const SizedBox(width: 8),
+                      GestureDetector(
+                        onTap: () => setModalState(() => splitRows.removeAt(i)),
+                        child: const Icon(Icons.delete_outline_rounded, size: 18, color: AppTheme.expenseRed),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: AppTheme.iosDivider)),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<int>(
+                      value: paymentCoas.any((c) => c.id == row['coaId']) ? row['coaId'] as int : (paymentCoas.isNotEmpty ? paymentCoas.first.id : null),
+                      isExpanded: true,
+                      items: paymentCoas.map((c) => DropdownMenuItem<int>(value: c.id, child: Text(c.displayName, style: const TextStyle(fontSize: 12.5)))).toList(),
+                      onChanged: (v) => setModalState(() => row['coaId'] = v),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 3,
+                      child: _buildCompactInput(amtCtrl, 'Nominal (Rp)', Icons.payments_outlined, isNumber: true, onChanged: (_) => setModalState(() {})),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      flex: 2,
+                      child: _buildCompactInput(refCtrl, 'No. Ref', Icons.tag_rounded),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          );
+        }),
+        OutlinedButton.icon(
+          onPressed: () {
+            setModalState(() {
+              splitRows.add({
+                'coaId': paymentCoas.length > 1 ? paymentCoas[1].id : (paymentCoas.isNotEmpty ? paymentCoas.first.id : null),
+                'amountCtrl': TextEditingController(),
+                'refCtrl': TextEditingController(),
+              });
+            });
+          },
+          icon: const Icon(Icons.add_rounded, size: 16),
+          label: const Text('+ Tambah Rekening (Split)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: const Color(0xFF1C1C1E),
+            side: const BorderSide(color: Color(0xFFCBD5E1)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(10)),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Total Split: ${_formatRupiah(totalSplit)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+              Text(
+                sisaSetelah >= 0 ? 'Sisa: ${_formatRupiah(sisaSetelah)}' : 'Melebihi Tagihan!',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: sisaSetelah >= 0 ? AppTheme.incomeGreen : AppTheme.expenseRed),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ======================= MODAL: TAMBAH AKUN COA =======================
+  void _showCreateCoaModal(BuildContext context) {
+    final codeCtrl = TextEditingController();
+    final nameCtrl = TextEditingController();
+    bool isPayment = true;
+    bool isSaving = false;
+    String? errorText;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Container(
+          decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+          padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom + 24, left: 20, right: 20, top: 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(child: Container(width: 36, height: 4, margin: const EdgeInsets.only(bottom: 16), decoration: BoxDecoration(color: const Color(0xFFD1D1D6), borderRadius: BorderRadius.circular(2.5)))),
+              const Text('Tambah Akun COA / Rekening', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 12),
+              if (errorText != null)
+                Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(errorText!, style: const TextStyle(color: AppTheme.expenseRed, fontSize: 12))),
+              _buildCompactInput(codeCtrl, 'Kode Akun (contoh: 1106) *', Icons.tag_rounded),
+              const SizedBox(height: 10),
+              _buildCompactInput(nameCtrl, 'Nama Akun / Bank (contoh: Bank BNI) *', Icons.account_balance_rounded),
+              const SizedBox(height: 8),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Gunakan sebagai Rekening Pembayaran PO', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                value: isPayment,
+                onChanged: (v) => setModalState(() => isPayment = v),
+              ),
+              const SizedBox(height: 12),
+              ElevatedButton(
+                onPressed: isSaving
+                    ? null
+                    : () async {
+                        if (codeCtrl.text.trim().isEmpty || nameCtrl.text.trim().isEmpty) {
+                          setModalState(() => errorText = 'Kode dan nama akun wajib diisi');
+                          return;
+                        }
+                        setModalState(() { isSaving = true; errorText = null; });
+                        final finance = context.read<FinanceProvider>();
+                        final ok = await finance.createCoaAccount(
+                          code: codeCtrl.text.trim(),
+                          name: nameCtrl.text.trim(),
+                          isPaymentAccount: isPayment,
+                        );
+                        if (ok && mounted) {
+                          if (ctx.mounted) Navigator.pop(ctx);
+                        } else if (mounted) {
+                          setModalState(() { isSaving = false; errorText = finance.errorMessage ?? 'Gagal menambah Akun COA'; });
+                        }
+                      },
+                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1C1C1E), foregroundColor: Colors.white, minimumSize: const Size(double.infinity, 46), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                child: isSaving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)) : const Text('Simpan Akun COA', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

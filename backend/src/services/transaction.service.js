@@ -209,8 +209,12 @@ export const TransactionService = {
       sql += '((t.company_id = ? AND t.scope = "company") OR t.user_id = ?)';
       params.push(companyId, userId);
     } else if (familyView && familyId) {
-      sql += '((t.family_id = ? AND t.scope = "family") OR t.user_id = ?)';
-      params.push(familyId, userId);
+      const members = await db.query('SELECT id FROM users WHERE family_id = ?', [familyId]);
+      const memberIds = (members || []).map(m => Number(m.id)).filter(Boolean);
+      if (!memberIds.includes(Number(userId))) memberIds.push(Number(userId));
+      const placeholders = memberIds.map(() => '?').join(', ');
+      sql += `((t.family_id = ? AND t.scope = ?) OR (t.user_id IN (${placeholders}) AND (t.scope IS NULL OR t.scope != ?)))`;
+      params.push(familyId, 'family', ...memberIds, 'company');
     } else {
       sql += 't.user_id = ?';
       params.push(userId);
@@ -242,9 +246,15 @@ export const TransactionService = {
   },
 
   async getMemberSummary(familyId, targetUserId) {
+    const memberRows = await db.query('SELECT id, name, email, role, family_id FROM users WHERE id = ?', [targetUserId]);
+    const member = memberRows && memberRows.length > 0 ? memberRows[0] : null;
+    if (!member || Number(member.family_id) !== Number(familyId)) {
+      throw new Error('Akses ditolak: Anggota bukan bagian dari keluarga ini');
+    }
+
     const transactions = await db.query(
-      'SELECT t.*, u.name as user_name, c.name as category_name, c.color as category_color, c.icon as category_icon FROM transactions t LEFT JOIN users u ON t.user_id = u.id LEFT JOIN categories c ON t.category_id = c.id WHERE t.user_id = ? AND t.family_id = ? AND t.scope = "family" ORDER BY t.transaction_date DESC, t.id DESC',
-      [targetUserId, familyId]
+      'SELECT t.*, u.name as user_name, c.name as category_name, c.color as category_color, c.icon as category_icon FROM transactions t LEFT JOIN users u ON t.user_id = u.id LEFT JOIN categories c ON t.category_id = c.id WHERE t.user_id = ? AND t.scope != ? ORDER BY t.transaction_date DESC, t.id DESC',
+      [targetUserId, 'company']
     );
     let totalIncome = 0;
     let totalExpense = 0;
@@ -252,12 +262,11 @@ export const TransactionService = {
       if (tx.type === 'income') totalIncome += Number(tx.amount);
       if (tx.type === 'expense' || tx.type === 'saving_deposit') totalExpense += Number(tx.amount);
     }
-    const memberRows = await db.query('SELECT id, name, email, role FROM users WHERE id = ?', [targetUserId]);
-    const wallets = await db.query('SELECT balance FROM wallets WHERE user_id = ? AND (family_id = ? OR scope = "family")', [targetUserId, familyId]);
+    const wallets = await db.query('SELECT balance FROM wallets WHERE user_id = ?', [targetUserId]);
     const totalBalance = (wallets || []).reduce((sum, w) => sum + Number(w.balance || 0), 0);
 
     return {
-      member: memberRows && memberRows.length > 0 ? memberRows[0] : null,
+      member,
       total_balance: totalBalance,
       total_income: totalIncome,
       total_expense: totalExpense,

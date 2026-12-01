@@ -2582,10 +2582,13 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
     final sharedSavings = finance.savings.where((s) => s.isFamilyShared).toList();
     final totalSharedSavings = sharedSavings.fold<int>(0, (sum, s) => sum + s.currentAmount);
 
-    // Transactions filtered by selected member if any
+    // Transactions filtered by selected member if any (include personal & family, exclude company)
+    final familyVisibleTransactions = finance.transactions
+        .where((t) => t.scope != 'company' && t.companyId == null)
+        .toList();
     final displayedTransactions = _selectedMemberFilterId == null
-        ? finance.transactions
-        : finance.transactions.where((t) => t.userId == _selectedMemberFilterId).toList();
+        ? familyVisibleTransactions
+        : familyVisibleTransactions.where((t) => t.userId == _selectedMemberFilterId).toList();
 
     final modeScheme = AppTheme.getModeScheme(AppViewMode.family);
     return RefreshIndicator(

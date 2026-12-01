@@ -133,10 +133,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
     HapticFeedback.lightImpact();
     final isIncome = tx.type == 'income';
     final color = isIncome ? AppTheme.incomeGreen : (tx.type == 'saving_deposit' ? AppTheme.iosBlue : AppTheme.expenseRed);
-    final wallet = finance.wallets.firstWhere(
-      (w) => w.id == tx.walletId,
-      orElse: () => finance.wallets.isNotEmpty ? finance.wallets.first : finance.wallets.first,
-    );
+    final walletName = finance.wallets.isNotEmpty
+        ? finance.wallets
+            .firstWhere(
+              (w) => w.id == tx.walletId,
+              orElse: () => finance.wallets.first,
+            )
+            .name
+        : 'Dompet Anggota';
 
     showModalBottomSheet(
       context: context,
@@ -245,7 +249,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   children: [
                     _buildDetailRow('Tanggal', _formatDateHeader(tx.transactionDate)),
                     const Divider(height: 1, indent: 16, endIndent: 16, color: AppTheme.iosDivider),
-                    _buildDetailRow('Sumber Dompet', wallet.name),
+                    _buildDetailRow('Sumber Dompet', walletName),
                     const Divider(height: 1, indent: 16, endIndent: 16, color: AppTheme.iosDivider),
                     _buildDetailRow('Jenis Transaksi', _txTypeLabel(tx.type)),
                     const Divider(height: 1, indent: 16, endIndent: 16, color: AppTheme.iosDivider),
@@ -340,7 +344,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       if (finance.isCompanyView) {
         if (tx.scope != 'company' && tx.companyId == null) return false;
       } else if (finance.isFamilyView) {
-        if (tx.scope != 'family' && tx.familyId == null) return false;
+        if (tx.scope == 'company' || tx.companyId != null) return false;
       } else {
         if (tx.scope != 'personal' && (tx.familyId != null || tx.companyId != null)) return false;
       }

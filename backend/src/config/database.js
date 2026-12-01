@@ -362,6 +362,17 @@ class MockDatabase {
             const usrId = params[1];
             return rows.filter(r => (String(r.company_id) === String(cmpId) && r.scope === 'company') || String(r.user_id) === String(usrId));
           }
+          if (whereClause.includes('t.family_id = ?') && whereClause.includes('t.user_id IN')) {
+            const famId = params[0];
+            const memberIds = params.slice(2, -1).map(String);
+            const excludedScope = params[params.length - 1];
+            return rows
+              .filter(r =>
+                (String(r.family_id) === String(famId) && r.scope === 'family') ||
+                (memberIds.includes(String(r.user_id)) && r.scope !== excludedScope)
+              )
+              .sort((a, b) => b.id - a.id);
+          }
         }
         if (table === 'debts') {
           if (whereClause.includes('family_id = ?') && whereClause.includes('scope = "family"')) {

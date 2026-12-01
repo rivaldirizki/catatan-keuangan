@@ -65,24 +65,44 @@ describe('Security Remediation & Defensive Controls Test Suite', () => {
     }, /Akses ditolak/i);
   });
 
-  it('SEC-03: should only return family-scoped transactions in member summary', async () => {
+  it('SEC-03: should show personal & family transactions of same-family members while isolating company & non-family users', async () => {
     const fam = await FamilyService.createFamily(1, 'Keluarga Bahagia');
     const u1 = await AuthService.register('Ayah', 'ayah@keluarga.com', 'pass123');
+    const u2 = await AuthService.register('Ibu', 'ibu@keluarga.com', 'pass123');
+    const stranger = await AuthService.register('Orang Asing', 'stranger@luar.com', 'pass123');
     await db.query('UPDATE users SET family_id = ? WHERE id = ?', [fam.id, u1.user.id]);
-    const u1Wallets = await WalletService.getWallets(u1.user.id);
-    const u1Wallet = u1Wallets[0];
+    await db.query('UPDATE users SET family_id = ? WHERE id = ?', [fam.id, u2.user.id]);
 
-    // Personal transaction
-    await TransactionService.recordIncome(u1.user.id, u1Wallet.id, null, 500000, '2026-11-22', 'Gaji Rahasia', false);
-    // Family transaction
+    const u1Wallet = (await WalletService.getWallets(u1.user.id))[0];
+    const strangerWallet = (await WalletService.getWallets(stranger.user.id))[0];
+
+    // Personal transaction by u1
+    await TransactionService.recordIncome(u1.user.id, u1Wallet.id, null, 500000, '2026-11-22', 'Gaji Ayah', false);
+    // Family transaction by u1
     await TransactionService.recordExpense(u1.user.id, u1Wallet.id, null, 100000, '2026-11-22', 'Belanja Dapur Bersama', true, fam.id);
+    // Company transaction by u1 (must stay isolated from family)
+    await TransactionService.recordIncome(u1.user.id, u1Wallet.id, null, 2000000, '2026-11-22', 'Dana Perusahaan', false, null, null, 99, true);
+    // Stranger transaction (must never appear)
+    await TransactionService.recordIncome(stranger.user.id, strangerWallet.id, null, 999000, '2026-11-22', 'Transaksi Orang Luar', false);
 
+    // 1. Member summary for Ayah shows both personal + family transactions (not company)
     const summary = await TransactionService.getMemberSummary(fam.id, u1.user.id);
-    // Personal transaction must NOT appear in family member summary
-    assert.strictEqual(summary.transactions.length, 1);
-    assert.strictEqual(summary.transactions[0].notes, 'Belanja Dapur Bersama');
-    assert.strictEqual(summary.total_income, 0); // No family income recorded
+    assert.strictEqual(summary.transactions.length, 2);
+    assert.strictEqual(summary.total_income, 500000);
     assert.strictEqual(summary.total_expense, 100000);
+
+    // 2. Family view for Ibu (u2) shows Ayah's personal + family transactions, excluding company & stranger
+    const familyTxsForIbu = await TransactionService.getTransactions(u2.user.id, fam.id, true);
+    assert.strictEqual(familyTxsForIbu.length, 2);
+    assert.ok(familyTxsForIbu.some(t => t.notes === 'Gaji Ayah'));
+    assert.ok(familyTxsForIbu.some(t => t.notes === 'Belanja Dapur Bersama'));
+    assert.ok(!familyTxsForIbu.some(t => t.notes === 'Dana Perusahaan'));
+    assert.ok(!familyTxsForIbu.some(t => t.notes === 'Transaksi Orang Luar'));
+
+    // 3. Reject member summary for stranger outside family
+    await assert.rejects(async () => {
+      await TransactionService.getMemberSummary(fam.id, stranger.user.id);
+    }, /Akses ditolak/i);
   });
 
   it('BUG-03: should reject NaN and non-finite numbers on income, expense, and transfer', async () => {

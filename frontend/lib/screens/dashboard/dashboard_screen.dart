@@ -8,6 +8,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/finance_provider.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/constants/api_constants.dart';
+import '../../core/utils/currency_input_formatter.dart';
 import '../../models/category_model.dart';
 import '../../models/transaction_model.dart';
 import '../../models/saving_model.dart';
@@ -619,6 +620,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                   TextField(
                     controller: amountController,
                     keyboardType: TextInputType.number,
+                    inputFormatters: [ThousandsSeparatorInputFormatter()],
                     style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                     decoration: InputDecoration(
                       labelText: 'Nominal',
@@ -825,6 +827,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                   TextField(
                     controller: amountController,
                     keyboardType: TextInputType.number,
+                    inputFormatters: [ThousandsSeparatorInputFormatter()],
                     style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                     decoration: InputDecoration(
                       labelText: 'Nominal Setoran',
@@ -967,6 +970,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
               TextField(
                 controller: targetAmountController,
                 keyboardType: TextInputType.number,
+                inputFormatters: [ThousandsSeparatorInputFormatter()],
                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                 decoration: InputDecoration(
                   labelText: 'Target Nominal',
@@ -5845,6 +5849,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
       child: TextField(
         controller: ctrl,
         keyboardType: isNumber ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+        inputFormatters: isNumber && !hint.contains('%') ? [ThousandsSeparatorInputFormatter()] : null,
         maxLines: maxLines,
         onChanged: onChanged,
         style: const TextStyle(fontSize: 13.5),
@@ -6449,6 +6454,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                   child: TextField(
                     controller: amountCtrl,
                     keyboardType: TextInputType.number,
+                    inputFormatters: [ThousandsSeparatorInputFormatter()],
                     style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
                     decoration: InputDecoration(
                       hintText: 'Nominal Transaksi (Rp)',

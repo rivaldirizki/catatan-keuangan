@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/finance_provider.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/currency_input_formatter.dart';
 import '../../models/debt_model.dart';
 import '../../widgets/due_date_badge.dart';
 
@@ -134,6 +135,7 @@ class _DebtsScreenState extends State<DebtsScreen> {
                   TextField(
                     controller: amountController,
                     keyboardType: TextInputType.number,
+                    inputFormatters: [ThousandsSeparatorInputFormatter()],
                     style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                     decoration: InputDecoration(
                       labelText: 'Nominal Bayar / Cicil',
@@ -370,6 +372,7 @@ class _DebtsScreenState extends State<DebtsScreen> {
                     TextField(
                       controller: amountController,
                       keyboardType: TextInputType.number,
+                      inputFormatters: [ThousandsSeparatorInputFormatter()],
                       onChanged: (_) => setModalState(() {}),
                       style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                       decoration: InputDecoration(

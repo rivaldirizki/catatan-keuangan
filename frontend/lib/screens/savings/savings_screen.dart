@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/finance_provider.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/currency_input_formatter.dart';
 import '../../models/saving_model.dart';
 
 class SavingsScreen extends StatelessWidget {
@@ -134,6 +135,7 @@ class SavingsScreen extends StatelessWidget {
                   TextField(
                     controller: amountController,
                     keyboardType: TextInputType.number,
+                    inputFormatters: [ThousandsSeparatorInputFormatter()],
                     style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                     decoration: InputDecoration(
                       labelText: 'Nominal Setoran',
@@ -154,7 +156,7 @@ class SavingsScreen extends StatelessWidget {
                           child: OutlinedButton(
                             onPressed: () {
                               HapticFeedback.lightImpact();
-                              amountController.text = preset.toString();
+                              amountController.text = ThousandsSeparatorInputFormatter.formatDigits(preset.toString());
                             },
                             style: OutlinedButton.styleFrom(
                               padding: const EdgeInsets.symmetric(vertical: 8),
@@ -372,6 +374,7 @@ class SavingsScreen extends StatelessWidget {
                   TextField(
                     controller: targetController,
                     keyboardType: TextInputType.number,
+                    inputFormatters: [ThousandsSeparatorInputFormatter()],
                     style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                     decoration: InputDecoration(
                       labelText: 'Target Nominal',

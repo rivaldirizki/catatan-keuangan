@@ -8,6 +8,7 @@ import '../../models/chat_room_model.dart';
 import '../../providers/chat_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/currency_input_formatter.dart';
 import '../../services/permission_service.dart';
 import 'widgets/chat_bubble.dart';
 import 'widgets/media_attachment_sheet.dart';
@@ -249,6 +250,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
               TextField(
                 controller: amountController,
                 keyboardType: TextInputType.number,
+                inputFormatters: [ThousandsSeparatorInputFormatter()],
                 decoration: InputDecoration(
                   labelText: 'Nominal (Rp)',
                   hintText: 'Contoh: 150000',

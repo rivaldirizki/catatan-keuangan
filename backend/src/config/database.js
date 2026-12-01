@@ -189,54 +189,6 @@ export async function getPool() {
             INDEX idx_user_tokens (user_id)
           );
         `);
-        await initConn.query(`
-          CREATE TABLE IF NOT EXISTS chart_of_accounts (
-            id INT AUTO_INCREMENT PRIMARY KEY,
-            company_id INT NOT NULL,
-            code VARCHAR(20) NOT NULL,
-            name VARCHAR(150) NOT NULL,
-            account_type ENUM('asset', 'liability', 'equity', 'revenue', 'expense') NOT NULL DEFAULT 'asset',
-            is_payment_account TINYINT(1) NOT NULL DEFAULT 0,
-            wallet_id INT NULL,
-            is_active TINYINT(1) NOT NULL DEFAULT 1,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            UNIQUE KEY unique_company_coa_code (company_id, code)
-          ) ENGINE=InnoDB;
-        `);
-        await initConn.query(`
-          CREATE TABLE IF NOT EXISTS purchase_orders (
-            id INT AUTO_INCREMENT PRIMARY KEY,
-            company_id INT NOT NULL,
-            project_id INT NULL,
-            po_number VARCHAR(50) NOT NULL,
-            vendor_name VARCHAR(150) NOT NULL,
-            description TEXT NULL,
-            issue_date DATE NOT NULL,
-            due_date DATE NULL,
-            total_amount BIGINT NOT NULL DEFAULT 0,
-            paid_amount BIGINT NOT NULL DEFAULT 0,
-            payment_status ENUM('unpaid', 'partial', 'paid') NOT NULL DEFAULT 'unpaid',
-            expense_coa_id INT NULL,
-            created_by INT NOT NULL,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-          ) ENGINE=InnoDB;
-        `);
-        await initConn.query(`
-          CREATE TABLE IF NOT EXISTS po_payments (
-            id INT AUTO_INCREMENT PRIMARY KEY,
-            po_id INT NOT NULL,
-            company_id INT NOT NULL,
-            payment_group_id VARCHAR(36) NULL,
-            coa_id INT NOT NULL,
-            amount BIGINT NOT NULL,
-            payment_date DATE NOT NULL,
-            reference_no VARCHAR(100) NULL,
-            notes TEXT NULL,
-            transaction_id INT NULL,
-            created_by INT NOT NULL,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-          ) ENGINE=InnoDB;
-        `);
       } catch (_) {}
       await initConn.end();
 
@@ -269,10 +221,7 @@ class MockDatabase {
       chat_rooms: [],
       chat_members: [],
       chat_messages: [],
-      user_device_tokens: [],
-      chart_of_accounts: [],
-      purchase_orders: [],
-      po_payments: []
+      user_device_tokens: []
     };
     this.autoIncrement = {
       users: 1,
@@ -287,10 +236,7 @@ class MockDatabase {
       chat_rooms: 1,
       chat_members: 1,
       chat_messages: 1,
-      user_device_tokens: 1,
-      chart_of_accounts: 1,
-      purchase_orders: 1,
-      po_payments: 1
+      user_device_tokens: 1
     };
     this.seedDefaultCategories();
   }
@@ -388,15 +334,6 @@ class MockDatabase {
             if (p) {
               r.project_name = p.name;
               r.project_invoice_number = p.invoice_number || null;
-            }
-          });
-        }
-        if (/LEFT\s+JOIN\s+chart_of_accounts/i.test(joinClause) && this.tables.chart_of_accounts) {
-          rows.forEach(r => {
-            const c = this.tables.chart_of_accounts.find(coa => coa.id === r.coa_id);
-            if (c) {
-              r.coa_code = c.code;
-              r.coa_name = c.name;
             }
           });
         }

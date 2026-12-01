@@ -8,8 +8,6 @@ import '../models/saving_model.dart';
 import '../models/debt_model.dart';
 import '../models/family_model.dart';
 import '../models/project_model.dart';
-import '../models/coa_model.dart';
-import '../models/po_model.dart';
 import '../models/offline_sync_item.dart';
 import '../services/offline_sync_service.dart';
 
@@ -52,9 +50,6 @@ class FinanceProvider extends ChangeNotifier {
   List<Map<String, dynamic>> _outstandingProjects = [];
   Map<String, dynamic> _capitalSummary = {'total_capital_transferred': 0, 'total_capital_remaining': 0, 'total_capital_repaid': 0};
   List<Map<String, dynamic>> _capitalInvestments = [];
-  List<CoaAccountModel> _coaAccounts = [];
-  Map<String, dynamic> _poSummary = {'total_po_amount': 0, 'total_paid_amount': 0, 'total_remaining_amount': 0, 'count': 0};
-  List<PurchaseOrderModel> _purchaseOrders = [];
 
   static final List<CategoryModel> defaultCategories = [
     const CategoryModel(id: 1, name: 'Makanan & Minuman', type: 'expense', color: '#EF4444', icon: 'utensils'),
@@ -133,10 +128,6 @@ class FinanceProvider extends ChangeNotifier {
   List<Map<String, dynamic>> get outstandingProjects => _outstandingProjects;
   Map<String, dynamic> get capitalSummary => _capitalSummary;
   List<Map<String, dynamic>> get capitalInvestments => _capitalInvestments;
-  List<CoaAccountModel> get coaAccounts => _coaAccounts;
-  List<CoaAccountModel> get paymentCoaAccounts => _coaAccounts.where((c) => c.isPaymentAccount && c.isActive).toList();
-  Map<String, dynamic> get poSummary => _poSummary;
-  List<PurchaseOrderModel> get purchaseOrders => _purchaseOrders;
 
   int get totalBalance => _totalBalance;
   int get totalIncome => _totalIncome;
@@ -269,8 +260,6 @@ class FinanceProvider extends ChangeNotifier {
         _companyCashflowEntries = [];
         _outstandingProjects = [];
         _capitalInvestments = [];
-        _coaAccounts = [];
-        _purchaseOrders = [];
       }
 
       // Save complete snapshot to local storage
@@ -358,8 +347,6 @@ class FinanceProvider extends ChangeNotifier {
         apiClient.get(ApiConstants.companyCashflowLedger),
         apiClient.get(ApiConstants.companyOutstandingProjects),
         apiClient.get(ApiConstants.companyCapitalInvestments),
-        apiClient.get(ApiConstants.companyCoa),
-        apiClient.get(ApiConstants.companyPurchaseOrders),
       ]);
       if (results[0] is Map<String, dynamic>) {
         final cash = results[0] as Map<String, dynamic>;
@@ -376,90 +363,7 @@ class FinanceProvider extends ChangeNotifier {
         _capitalSummary = (cap['summary'] as Map<String, dynamic>?) ?? _capitalSummary;
         _capitalInvestments = ((cap['items'] as List<dynamic>?) ?? []).cast<Map<String, dynamic>>();
       }
-      if (results[3] is List) {
-        _coaAccounts = (results[3] as List).map((e) => CoaAccountModel.fromJson(e as Map<String, dynamic>)).toList();
-      }
-      if (results[4] is Map<String, dynamic>) {
-        final poData = results[4] as Map<String, dynamic>;
-        _poSummary = (poData['summary'] as Map<String, dynamic>?) ?? _poSummary;
-        final rawItems = (poData['items'] as List<dynamic>?) ?? [];
-        _purchaseOrders = rawItems.map((e) => PurchaseOrderModel.fromJson(e as Map<String, dynamic>)).toList();
-      }
     } catch (_) {}
-  }
-
-  Future<bool> createCoaAccount({
-    required String code,
-    required String name,
-    String accountType = 'asset',
-    bool isPaymentAccount = true,
-    int? walletId,
-  }) async {
-    try {
-      await apiClient.post(ApiConstants.companyCoa, body: {
-        'code': code.trim(),
-        'name': name.trim(),
-        'account_type': accountType,
-        'is_payment_account': isPaymentAccount,
-        'wallet_id': walletId,
-      });
-      await fetchCompanyReportsInternal();
-      notifyListeners();
-      return true;
-    } catch (e) {
-      _errorMessage = e.toString().replaceAll('Exception: ', '');
-      notifyListeners();
-      return false;
-    }
-  }
-
-  Future<bool> createPurchaseOrder({
-    required String poNumber,
-    required String vendorName,
-    required int totalAmount,
-    int? projectId,
-    String? description,
-    String? issueDate,
-    String? dueDate,
-    List<Map<String, dynamic>>? initialPayments,
-  }) async {
-    try {
-      await apiClient.post(ApiConstants.companyPurchaseOrders, body: {
-        'po_number': poNumber.trim(),
-        'vendor_name': vendorName.trim(),
-        'total_amount': totalAmount,
-        'project_id': projectId,
-        'description': description?.trim(),
-        'issue_date': issueDate,
-        'due_date': dueDate,
-        if (initialPayments != null && initialPayments.isNotEmpty) 'initial_payments': initialPayments,
-      });
-      await fetchDashboard();
-      return true;
-    } catch (e) {
-      _errorMessage = e.toString().replaceAll('Exception: ', '');
-      notifyListeners();
-      return false;
-    }
-  }
-
-  Future<bool> recordPoSplitPayment({
-    required int poId,
-    required List<Map<String, dynamic>> splits,
-    String? paymentDate,
-  }) async {
-    try {
-      await apiClient.post(ApiConstants.companyPurchaseOrderPayments(poId), body: {
-        'payment_date': paymentDate,
-        'splits': splits,
-      });
-      await fetchDashboard();
-      return true;
-    } catch (e) {
-      _errorMessage = e.toString().replaceAll('Exception: ', '');
-      notifyListeners();
-      return false;
-    }
   }
 
   Future<bool> createProject({

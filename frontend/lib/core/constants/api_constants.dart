@@ -23,11 +23,6 @@ class ApiConstants {
   static const String companyCashflowLedger = '/company/cashflow-ledger';
   static const String companyOutstandingProjects = '/company/outstanding-projects';
   static const String companyCapitalInvestments = '/company/capital-investments';
-  static const String companyCoa = '/company/coa';
-  static String companyCoaDetail(int id) => '/company/coa/$id';
-  static const String companyPurchaseOrders = '/company/purchase-orders';
-  static String companyPurchaseOrderDetail(int id) => '/company/purchase-orders/$id';
-  static String companyPurchaseOrderPayments(int id) => '/company/purchase-orders/$id/payments';
 
   // Projects
   static const String projects = '/projects';

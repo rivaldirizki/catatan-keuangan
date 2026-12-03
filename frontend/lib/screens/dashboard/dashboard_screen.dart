@@ -9,6 +9,7 @@ import '../../providers/finance_provider.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/constants/api_constants.dart';
 import '../../core/utils/currency_input_formatter.dart';
+import '../../core/utils/wib_date_utils.dart';
 import '../../models/category_model.dart';
 import '../../models/transaction_model.dart';
 import '../../models/saving_model.dart';
@@ -661,7 +662,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
 
                       HapticFeedback.mediumImpact();
                       Navigator.pop(modalCtx);
-                      final date = DateTime.now().toIso8601String().split('T')[0];
+                      final date = WibDateUtils.todayDateString();
 
                       if (type == 'expense') {
                         await finance.addExpense(
@@ -3923,9 +3924,14 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                         const SizedBox(height: 2),
                         Row(
                           children: [
-                            Text(
-                              tx.transactionDate,
-                              style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+                            Builder(
+                              builder: (_) {
+                                final wibTime = WibDateUtils.formatWibTime(tx.createdAt);
+                                return Text(
+                                  wibTime != null ? '${tx.transactionDate} • $wibTime' : tx.transactionDate,
+                                  style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+                                );
+                              },
                             ),
                             if (tx.categoryName != null) ...[
                               const Text(' • ', style: TextStyle(color: AppTheme.textSecondary)),

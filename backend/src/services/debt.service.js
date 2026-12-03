@@ -1,8 +1,9 @@
 import { db } from '../config/database.js';
 import { WalletService } from './wallet.service.js';
 import { AuthService } from './auth.service.js';
+import { getWibDateString } from '../utils/wib_date.js';
 
-function computeDueStatus(debt, today = new Date().toISOString().split('T')[0]) {
+function computeDueStatus(debt, today = getWibDateString()) {
   if (debt.status === 'paid' || Number(debt.remaining_amount) <= 0) {
     return 'paid';
   }
@@ -140,7 +141,7 @@ export const DebtService = {
     });
   },
 
-  async getDebtReminders(userId, familyId = null, companyId = null, today = new Date().toISOString().split('T')[0]) {
+  async getDebtReminders(userId, familyId = null, companyId = null, today = getWibDateString()) {
     const allDebts = await db.query('SELECT * FROM debts WHERE status != "paid" ORDER BY due_date ASC');
 
     const relevant = (allDebts || []).filter(d => {
@@ -213,7 +214,7 @@ export const DebtService = {
     });
   },
 
-  async recordPayment(userId, debtId, walletId, paymentAmount, date = new Date().toISOString().split('T')[0], notes = '') {
+  async recordPayment(userId, debtId, walletId, paymentAmount, date = getWibDateString(), notes = '') {
     const numPayment = Number(paymentAmount);
     if (!Number.isFinite(numPayment) || numPayment <= 0) throw new Error('Payment amount must be greater than 0');
 

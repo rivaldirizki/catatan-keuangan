@@ -1,5 +1,6 @@
 import { db } from '../config/database.js';
 import { WalletService } from './wallet.service.js';
+import { getWibDateString } from '../utils/wib_date.js';
 import { AuthService } from './auth.service.js';
 
 export const SavingService = {
@@ -91,7 +92,7 @@ export const SavingService = {
     return result;
   },
 
-  async deposit(userId, walletId, savingId, amount, date = new Date().toISOString().split('T')[0], notes = '', idempotencyKey = null) {
+  async deposit(userId, walletId, savingId, amount, date = getWibDateString(), notes = '', idempotencyKey = null) {
     const numAmount = Number(amount);
     if (!Number.isFinite(numAmount) || numAmount <= 0) throw new Error('Deposit amount must be greater than 0');
 
@@ -161,7 +162,7 @@ export const SavingService = {
     });
   },
 
-  async withdraw(userId, savingId, walletId, amount, date = new Date().toISOString().split('T')[0], notes = '') {
+  async withdraw(userId, savingId, walletId, amount, date = getWibDateString(), notes = '') {
     const numAmount = Number(amount);
     if (!Number.isFinite(numAmount) || numAmount <= 0) throw new Error('Withdrawal amount must be greater than 0');
 

@@ -12,7 +12,9 @@ const DB_CONFIG = {
   waitForConnections: true,
   connectionLimit: 10,
   queueLimit: 0,
-  decimalNumbers: true
+  decimalNumbers: true,
+  dateStrings: true,
+  timezone: '+07:00'
 };
 
 const isRunningTest = process.env.NODE_ENV === 'test' || process.argv.some(a => a.includes('tests') || a.includes('--test'));
@@ -35,6 +37,9 @@ export async function getPool() {
       });
       await initConn.query(`CREATE DATABASE IF NOT EXISTS \`${DB_CONFIG.database}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`);
       await initConn.query(`USE \`${DB_CONFIG.database}\`;`);
+      try {
+        await initConn.query(`SET time_zone = '+07:00';`);
+      } catch (_) {}
       try {
         await initConn.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS company_id INT NULL AFTER family_id;`);
         await initConn.query(`ALTER TABLE wallets ADD COLUMN IF NOT EXISTS company_id INT NULL AFTER family_id;`);

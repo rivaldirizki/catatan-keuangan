@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/wib_date_utils.dart';
 import '../../models/transaction_model.dart';
 import '../../providers/finance_provider.dart';
 import '../../widgets/family_switcher.dart';
@@ -248,6 +249,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 child: Column(
                   children: [
                     _buildDetailRow('Tanggal', _formatDateHeader(tx.transactionDate)),
+                    if (WibDateUtils.formatWibTime(tx.createdAt) != null) ...[
+                      const Divider(height: 1, indent: 16, endIndent: 16, color: AppTheme.iosDivider),
+                      _buildDetailRow('Waktu Dicatat', WibDateUtils.formatWibTime(tx.createdAt)!),
+                    ],
                     const Divider(height: 1, indent: 16, endIndent: 16, color: AppTheme.iosDivider),
                     _buildDetailRow('Sumber Dompet', walletName),
                     const Divider(height: 1, indent: 16, endIndent: 16, color: AppTheme.iosDivider),

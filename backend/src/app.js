@@ -17,6 +17,7 @@ import { fcmService } from './services/fcm.service.js';
 import { authenticateJWT, requireAdmin } from './middleware/auth.middleware.js';
 import { rateLimiter } from './middleware/rate_limit.middleware.js';
 import { AdminController } from './controllers/admin.controller.js';
+import { getWibDateString } from './utils/wib_date.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -462,7 +463,7 @@ app.post('/api/v1/transactions/income', authenticateJWT, async (req, res) => {
     const isCompany = req.body.isCompany === true || req.body.scope === 'company' || req.query.viewMode === 'company';
     const idempotencyKey = req.body.idempotency_key || req.headers['x-idempotency-key'] || null;
     const user = await AuthService.getUserById(req.user.id);
-    const result = await TransactionService.recordIncome(user.id, wallet_id, category_id, amount, date || new Date().toISOString().split('T')[0], notes, isFamily, user.family_id, idempotencyKey, user.company_id, isCompany);
+    const result = await TransactionService.recordIncome(user.id, wallet_id, category_id, amount, date || getWibDateString(), notes, isFamily, user.family_id, idempotencyKey, user.company_id, isCompany);
     res.status(result.already_processed ? 200 : 201).json(result);
   } catch (err) {
     res.status(400).json({ error: err.message });
@@ -475,7 +476,7 @@ app.post('/api/v1/transactions/expense', authenticateJWT, async (req, res) => {
     const isCompany = req.body.isCompany === true || req.body.scope === 'company' || req.query.viewMode === 'company';
     const idempotencyKey = req.body.idempotency_key || req.headers['x-idempotency-key'] || null;
     const user = await AuthService.getUserById(req.user.id);
-    const result = await TransactionService.recordExpense(user.id, wallet_id, category_id, amount, date || new Date().toISOString().split('T')[0], notes, isFamily, user.family_id, idempotencyKey, user.company_id, isCompany);
+    const result = await TransactionService.recordExpense(user.id, wallet_id, category_id, amount, date || getWibDateString(), notes, isFamily, user.family_id, idempotencyKey, user.company_id, isCompany);
     res.status(result.already_processed ? 200 : 201).json(result);
   } catch (err) {
     res.status(400).json({ error: err.message });
@@ -486,7 +487,7 @@ app.post('/api/v1/transactions/transfer', authenticateJWT, async (req, res) => {
   try {
     const { from_wallet_id, to_wallet_id, amount, date, notes } = req.body;
     const idempotencyKey = req.body.idempotency_key || req.headers['x-idempotency-key'] || null;
-    const result = await TransactionService.transfer(req.user.id, from_wallet_id, to_wallet_id, amount, date || new Date().toISOString().split('T')[0], notes, idempotencyKey);
+    const result = await TransactionService.transfer(req.user.id, from_wallet_id, to_wallet_id, amount, date || getWibDateString(), notes, idempotencyKey);
     res.status(result.already_processed ? 200 : 201).json(result);
   } catch (err) {
     res.status(400).json({ error: err.message });

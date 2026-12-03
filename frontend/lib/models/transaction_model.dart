@@ -1,3 +1,5 @@
+import '../core/utils/wib_date_utils.dart';
+
 class TransactionModel {
   final int id;
   final int userId;
@@ -10,6 +12,7 @@ class TransactionModel {
   final String type; // 'income', 'expense', 'transfer', 'saving_deposit', 'debt_payment'
   final int amount;
   final String transactionDate;
+  final String? createdAt;
   final String? notes;
   final int? destinationWalletId;
   final int? destinationSavingId;
@@ -32,6 +35,7 @@ class TransactionModel {
     required this.type,
     required this.amount,
     required this.transactionDate,
+    this.createdAt,
     this.notes,
     this.destinationWalletId,
     this.destinationSavingId,
@@ -55,7 +59,8 @@ class TransactionModel {
       categoryIcon: json['category_icon'] as String?,
       type: json['type'] as String,
       amount: int.tryParse(json['amount'].toString()) ?? 0,
-      transactionDate: json['transaction_date'].toString().split('T')[0],
+      transactionDate: WibDateUtils.extractDate(json['transaction_date']),
+      createdAt: json['created_at']?.toString(),
       notes: json['notes'] as String?,
       destinationWalletId: json['destination_wallet_id'] != null ? json['destination_wallet_id'] as int : null,
       destinationSavingId: json['destination_saving_id'] != null ? json['destination_saving_id'] as int : null,
@@ -81,6 +86,7 @@ class TransactionModel {
       'type': type,
       'amount': amount,
       'transaction_date': transactionDate,
+      'created_at': createdAt,
       'notes': notes,
       'destination_wallet_id': destinationWalletId,
       'destination_saving_id': destinationSavingId,

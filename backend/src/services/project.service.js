@@ -1,4 +1,5 @@
 import { db } from '../config/database.js';
+import { getWibDateString } from '../utils/wib_date.js';
 
 function calculateProjectFinancials(data = {}) {
   const billingAmount = Math.max(0, Number(data.billing_amount) || 0);
@@ -335,7 +336,7 @@ export const ProjectService = {
       throw new Error('Jenis transaksi proyek harus "income" atau "expense"');
     }
 
-    const txDate = date || new Date().toISOString().split('T')[0];
+    const txDate = date || getWibDateString();
 
     return await db.transaction(async (trx) => {
       // 1. Verify project exists in company

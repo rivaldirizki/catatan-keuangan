@@ -26,6 +26,7 @@ class ApiConstants {
   static const String companyCapitalInvestments = '/company/capital-investments';
   static const String syncVersion = '/sync/version';
   static const String uploadReceipt = '/uploads/receipt';
+  static const String uploadInvoice = '/uploads/invoice';
 
   // Projects
   static const String projects = '/projects';

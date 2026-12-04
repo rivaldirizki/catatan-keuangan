@@ -2,6 +2,35 @@ import { db } from '../config/database.js';
 import { getWibDateString } from '../utils/wib_date.js';
 
 function calculateProjectFinancials(data = {}) {
+  const hasJobValue = data.job_value !== undefined && data.job_value !== null && Number(data.job_value) > 0;
+  if (hasJobValue) {
+    const jobValue = Math.max(0, Number(data.job_value) || 0);
+    const feeManagement = Math.max(0, Number(data.fee_management) || 0);
+    const subtotalAmount = jobValue + feeManagement;
+    const dppAmount = Math.round((11 / 12) * subtotalAmount);
+    const ppnPercent = 12;
+    const ppnAmount = Math.round(0.12 * dppAmount);
+    const grandTotal = subtotalAmount + ppnAmount;
+    const pphPercent = 1.5;
+    const pphAmount = Math.round(0.015 * subtotalAmount);
+    const nettoAmount = Math.max(0, grandTotal - ppnAmount - pphAmount);
+
+    return {
+      job_value: jobValue,
+      billing_amount: grandTotal,
+      fee_management_percent: 0,
+      fee_management: feeManagement,
+      subtotal_amount: subtotalAmount,
+      dpp_amount: dppAmount,
+      ppn_percent: ppnPercent,
+      ppn_amount: ppnAmount,
+      grand_total: grandTotal,
+      pph_percent: pphPercent,
+      pph_amount: pphAmount,
+      netto_amount: nettoAmount
+    };
+  }
+
   const billingAmount = Math.max(0, Number(data.billing_amount) || 0);
   const feePercent = Math.max(0, Number(data.fee_management_percent) || 0);
   const feeManagement = feePercent > 0
@@ -21,11 +50,15 @@ function calculateProjectFinancials(data = {}) {
   const nettoAmount = Math.max(0, billingAmount - feeManagement - ppnAmount - pphAmount);
 
   return {
+    job_value: 0,
     billing_amount: billingAmount,
     fee_management_percent: feePercent,
     fee_management: feeManagement,
+    subtotal_amount: billingAmount,
+    dpp_amount: 0,
     ppn_percent: ppnPercent,
     ppn_amount: ppnAmount,
+    grand_total: billingAmount + ppnAmount,
     pph_percent: pphPercent,
     pph_amount: pphAmount,
     netto_amount: nettoAmount
@@ -39,11 +72,19 @@ function normalizeProjectRow(p) {
   const netProfit = income - expense;
   const budgetProgress = budget > 0 ? Math.min(100, Math.round((expense / budget) * 100)) : 0;
 
+  const jobValue = Number(p.job_value) || 0;
   const billingAmount = Number(p.billing_amount) || 0;
   const feePercent = Number(p.fee_management_percent) || 0;
   const feeManagement = Number(p.fee_management) || 0;
+  const subtotalAmount = p.subtotal_amount !== undefined && p.subtotal_amount !== null && Number(p.subtotal_amount) > 0
+    ? Number(p.subtotal_amount)
+    : (jobValue > 0 ? jobValue + feeManagement : billingAmount);
+  const dppAmount = Number(p.dpp_amount) || 0;
   const ppnPercent = Number(p.ppn_percent) || 0;
   const ppnAmount = Number(p.ppn_amount) || 0;
+  const grandTotal = p.grand_total !== undefined && p.grand_total !== null && Number(p.grand_total) > 0
+    ? Number(p.grand_total)
+    : (subtotalAmount + ppnAmount);
   const pphPercent = Number(p.pph_percent) || 0;
   const pphAmount = Number(p.pph_amount) || 0;
   const nettoAmount = p.netto_amount !== undefined && p.netto_amount !== null
@@ -53,12 +94,17 @@ function normalizeProjectRow(p) {
   return {
     ...p,
     invoice_number: p.invoice_number || null,
+    invoice_pdf_url: p.invoice_pdf_url || null,
     target_budget: budget,
+    job_value: jobValue,
     billing_amount: billingAmount,
     fee_management_percent: feePercent,
     fee_management: feeManagement,
+    subtotal_amount: subtotalAmount,
+    dpp_amount: dppAmount,
     ppn_percent: ppnPercent,
     ppn_amount: ppnAmount,
+    grand_total: grandTotal,
     pph_percent: pphPercent,
     pph_amount: pphAmount,
     netto_amount: nettoAmount,
@@ -78,6 +124,8 @@ export const ProjectService = {
     start_date = null,
     end_date = null,
     invoice_number = null,
+    invoice_pdf_url = null,
+    job_value = 0,
     billing_amount = 0,
     fee_management_percent = 0,
     fee_management = 0,
@@ -93,6 +141,7 @@ export const ProjectService = {
 
     const budget = Math.max(0, Number(target_budget) || 0);
     const fin = calculateProjectFinancials({
+      job_value,
       billing_amount,
       fee_management_percent,
       fee_management,
@@ -103,22 +152,28 @@ export const ProjectService = {
     });
     const payStatus = payment_status === 'paid' ? 'paid' : 'unpaid';
     const invNumber = invoice_number ? String(invoice_number).trim() : null;
+    const invPdfUrl = invoice_pdf_url ? String(invoice_pdf_url).trim() : null;
 
     const insertRes = await db.query(
-      `INSERT INTO projects (company_id, created_by, invoice_number, name, description, target_budget, billing_amount, fee_management_percent, fee_management, ppn_percent, ppn_amount, pph_percent, pph_amount, netto_amount, payment_status, current_income, current_expense, status, start_date, end_date)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 'active', ?, ?)`,
+      `INSERT INTO projects (company_id, created_by, invoice_number, invoice_pdf_url, name, description, target_budget, job_value, billing_amount, fee_management_percent, fee_management, subtotal_amount, dpp_amount, ppn_percent, ppn_amount, grand_total, pph_percent, pph_amount, netto_amount, payment_status, current_income, current_expense, status, start_date, end_date)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 'active', ?, ?)`,
       [
         companyId,
         userId,
         invNumber,
+        invPdfUrl,
         name.trim(),
         description,
         budget,
+        fin.job_value,
         fin.billing_amount,
         fin.fee_management_percent,
         fin.fee_management,
+        fin.subtotal_amount,
+        fin.dpp_amount,
         fin.ppn_percent,
         fin.ppn_amount,
+        fin.grand_total,
         fin.pph_percent,
         fin.pph_amount,
         fin.netto_amount,
@@ -133,6 +188,7 @@ export const ProjectService = {
       company_id: companyId,
       created_by: userId,
       invoice_number: invNumber,
+      invoice_pdf_url: invPdfUrl,
       name: name.trim(),
       description,
       target_budget: budget,
@@ -206,11 +262,15 @@ export const ProjectService = {
     const invNumber = data.invoice_number !== undefined
       ? (data.invoice_number ? String(data.invoice_number).trim() : null)
       : p.invoice_number;
+    const invPdfUrl = data.invoice_pdf_url !== undefined
+      ? (data.invoice_pdf_url ? String(data.invoice_pdf_url).trim() : null)
+      : p.invoice_pdf_url;
     const budget = data.target_budget !== undefined
       ? Math.max(0, Number(data.target_budget) || 0)
       : Number(p.target_budget || 0);
 
     const fin = calculateProjectFinancials({
+      job_value: data.job_value !== undefined ? data.job_value : p.job_value,
       billing_amount: data.billing_amount !== undefined ? data.billing_amount : p.billing_amount,
       fee_management_percent: data.fee_management_percent !== undefined ? data.fee_management_percent : p.fee_management_percent,
       fee_management: data.fee_management !== undefined ? data.fee_management : p.fee_management,
@@ -224,18 +284,23 @@ export const ProjectService = {
       : (p.payment_status === 'paid' ? 'paid' : 'unpaid');
 
     await db.query(
-      `UPDATE projects SET invoice_number = ?, name = ?, description = ?, target_budget = ?, billing_amount = ?, fee_management_percent = ?, fee_management = ?, ppn_percent = ?, ppn_amount = ?, pph_percent = ?, pph_amount = ?, netto_amount = ?, payment_status = ?
+      `UPDATE projects SET invoice_number = ?, invoice_pdf_url = ?, name = ?, description = ?, target_budget = ?, job_value = ?, billing_amount = ?, fee_management_percent = ?, fee_management = ?, subtotal_amount = ?, dpp_amount = ?, ppn_percent = ?, ppn_amount = ?, grand_total = ?, pph_percent = ?, pph_amount = ?, netto_amount = ?, payment_status = ?
        WHERE id = ? AND company_id = ?`,
       [
         invNumber,
+        invPdfUrl,
         name,
         description,
         budget,
+        fin.job_value,
         fin.billing_amount,
         fin.fee_management_percent,
         fin.fee_management,
+        fin.subtotal_amount,
+        fin.dpp_amount,
         fin.ppn_percent,
         fin.ppn_amount,
+        fin.grand_total,
         fin.pph_percent,
         fin.pph_amount,
         fin.netto_amount,
@@ -248,6 +313,7 @@ export const ProjectService = {
     return normalizeProjectRow({
       ...p,
       invoice_number: invNumber,
+      invoice_pdf_url: invPdfUrl,
       name,
       description,
       target_budget: budget,

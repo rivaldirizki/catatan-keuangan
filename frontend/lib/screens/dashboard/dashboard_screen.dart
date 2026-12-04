@@ -1,7 +1,12 @@
+import 'dart:io';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
+import 'package:open_filex/open_filex.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../providers/auth_provider.dart';
@@ -5709,15 +5714,17 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
 
   void _showProjectFormModal(BuildContext context, {ProjectModel? existing}) {
     final isEdit = existing != null;
+    final fmt = NumberFormat.decimalPattern('id_ID');
     final invoiceCtrl = TextEditingController(text: existing?.invoiceNumber ?? '');
     final nameCtrl = TextEditingController(text: existing?.name ?? '');
     final descCtrl = TextEditingController(text: existing?.description ?? '');
-    final budgetCtrl = TextEditingController(text: (existing?.targetBudget ?? 0) > 0 ? existing!.targetBudget.toString() : '');
-    final billingCtrl = TextEditingController(text: (existing?.billingAmount ?? 0) > 0 ? existing!.billingAmount.toString() : '');
-    final feePctCtrl = TextEditingController(text: (existing?.feeManagementPercent ?? 0) > 0 ? existing!.feeManagementPercent.toString() : '');
-    final ppnPctCtrl = TextEditingController(text: (existing?.ppnPercent ?? 0) > 0 ? existing!.ppnPercent.toString() : '');
-    final pphPctCtrl = TextEditingController(text: (existing?.pphPercent ?? 0) > 0 ? existing!.pphPercent.toString() : '');
+    final budgetCtrl = TextEditingController(text: (existing?.targetBudget ?? 0) > 0 ? fmt.format(existing!.targetBudget) : '');
+    final initJobVal = (existing?.jobValue ?? 0) > 0 ? existing!.jobValue : (existing?.billingAmount ?? 0);
+    final jobValueCtrl = TextEditingController(text: initJobVal > 0 ? fmt.format(initJobVal) : '');
+    final feeMgtCtrl = TextEditingController(text: (existing?.feeManagement ?? 0) > 0 ? fmt.format(existing!.feeManagement) : '');
     String paymentStatus = existing?.paymentStatus ?? 'unpaid';
+    String? existingPdfUrl = existing?.invoicePdfUrl;
+    PlatformFile? pickedPdf;
     bool isSaving = false;
     String? errorText;
 
@@ -5727,14 +5734,14 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) {
-          final billingVal = int.tryParse(billingCtrl.text.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
-          final feePct = double.tryParse(feePctCtrl.text.replaceAll(',', '.')) ?? 0;
-          final ppnPct = double.tryParse(ppnPctCtrl.text.replaceAll(',', '.')) ?? 0;
-          final pphPct = double.tryParse(pphPctCtrl.text.replaceAll(',', '.')) ?? 0;
-          final feeVal = ((billingVal * feePct) / 100).round();
-          final ppnVal = ((billingVal * ppnPct) / 100).round();
-          final pphVal = ((billingVal * pphPct) / 100).round();
-          final nettoPreview = (billingVal - feeVal - ppnVal - pphVal).clamp(0, billingVal);
+          final jobVal = int.tryParse(jobValueCtrl.text.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+          final feeMgtVal = int.tryParse(feeMgtCtrl.text.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+          final subtotalVal = jobVal + feeMgtVal;
+          final dppVal = ((11 / 12) * subtotalVal).round();
+          final ppnVal = (0.12 * dppVal).round();
+          final grandTotalVal = subtotalVal + ppnVal;
+          final pph22Val = (0.015 * subtotalVal).round();
+          final nettoPreview = (grandTotalVal - ppnVal - pph22Val).clamp(0, grandTotalVal);
 
           return Container(
             constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.9),
@@ -5799,53 +5806,58 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                   const SizedBox(height: 10),
                   _buildCompactInput(descCtrl, 'Deskripsi kegiatan / proyek (opsional)', Icons.notes_rounded, maxLines: 2),
                   const SizedBox(height: 10),
-                  _buildCompactInput(budgetCtrl, 'Target Anggaran / Budget (Rp)', Icons.account_balance_wallet_outlined, isNumber: true),
-                  const SizedBox(height: 10),
-                  _buildCompactInput(
-                    billingCtrl,
-                    'Nilai Tagihan Outstanding (Rp)',
-                    Icons.request_quote_outlined,
-                    isNumber: true,
-                    onChanged: (_) => setModalState(() {}),
+                  TextField(
+                    controller: budgetCtrl,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [ThousandsSeparatorInputFormatter()],
+                    decoration: InputDecoration(
+                      labelText: 'Target Anggaran / Budget (Rp)',
+                      prefixText: 'Rp ',
+                      prefixIcon: const Icon(Icons.account_balance_wallet_outlined, size: 18),
+                      filled: true,
+                      fillColor: const Color(0xFFF2F2F7),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                    ),
                   ),
                   const SizedBox(height: 10),
-
                   Row(
                     children: [
                       Expanded(
-                        child: _buildCompactInput(
-                          feePctCtrl,
-                          'Fee Mgmt (%)',
-                          Icons.percent_rounded,
-                          isNumber: true,
+                        child: TextField(
+                          controller: jobValueCtrl,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [ThousandsSeparatorInputFormatter()],
                           onChanged: (_) => setModalState(() {}),
+                          decoration: InputDecoration(
+                            labelText: 'Nilai Pekerjaan *',
+                            prefixText: 'Rp ',
+                            filled: true,
+                            fillColor: const Color(0xFFF2F2F7),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: _buildCompactInput(
-                          ppnPctCtrl,
-                          'PPN (%)',
-                          Icons.percent_rounded,
-                          isNumber: true,
+                        child: TextField(
+                          controller: feeMgtCtrl,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [ThousandsSeparatorInputFormatter()],
                           onChanged: (_) => setModalState(() {}),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _buildCompactInput(
-                          pphPctCtrl,
-                          'PPh (%)',
-                          Icons.percent_rounded,
-                          isNumber: true,
-                          onChanged: (_) => setModalState(() {}),
+                          decoration: InputDecoration(
+                            labelText: 'Fee Mgt (Rp)',
+                            prefixText: 'Rp ',
+                            filled: true,
+                            fillColor: const Color(0xFFF2F2F7),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                          ),
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 10),
 
-                  if (billingVal > 0)
+                  if (subtotalVal > 0)
                     Container(
                       padding: const EdgeInsets.all(12),
                       margin: const EdgeInsets.only(bottom: 10),
@@ -5856,24 +5868,74 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                       ),
                       child: Column(
                         children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              const Text('Potongan Fee / PPN / PPh:', style: TextStyle(fontSize: 11.5, color: AppTheme.textSecondary)),
-                              Text('- ${_formatRupiah(feeVal + ppnVal + pphVal)}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.expenseRed)),
-                            ],
-                          ),
+                          _buildTaxPreviewRow('Subtotal (Nilai + Fee Mgt)', _formatRupiah(subtotalVal)),
                           const SizedBox(height: 4),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              const Text('Estimasi Netto Diterima:', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
-                              Text(_formatRupiah(nettoPreview), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppTheme.incomeGreen)),
-                            ],
-                          ),
+                          _buildTaxPreviewRow('DPP (11/12 × Subtotal)', _formatRupiah(dppVal)),
+                          const SizedBox(height: 4),
+                          _buildTaxPreviewRow('PPN 12% (12% × DPP)', '+ ${_formatRupiah(ppnVal)}'),
+                          const Divider(height: 12),
+                          _buildTaxPreviewRow('Grand Total', _formatRupiah(grandTotalVal), isBold: true),
+                          const SizedBox(height: 4),
+                          _buildTaxPreviewRow('PPh 22 (1,5% × Subtotal)', '- ${_formatRupiah(pph22Val)}', valueColor: AppTheme.expenseRed),
+                          const Divider(height: 12),
+                          _buildTaxPreviewRow('Netto Diterima', _formatRupiah(nettoPreview), isBold: true, valueColor: AppTheme.incomeGreen),
                         ],
                       ),
                     ),
+
+                  // Upload PDF Invoice
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    margin: const EdgeInsets.only(bottom: 10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.picture_as_pdf_rounded, color: AppTheme.expenseRed, size: 26),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                pickedPdf != null
+                                    ? pickedPdf!.name
+                                    : (existingPdfUrl != null && existingPdfUrl!.isNotEmpty ? 'Invoice PDF tersimpan' : 'Upload PDF Invoice (Opsional)'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary),
+                              ),
+                              const Text('Format .pdf maks 10 MB', style: TextStyle(fontSize: 10.5, color: AppTheme.textSecondary)),
+                            ],
+                          ),
+                        ),
+                        if (pickedPdf != null || (existingPdfUrl != null && existingPdfUrl!.isNotEmpty))
+                          IconButton(
+                            onPressed: () => setModalState(() {
+                              pickedPdf = null;
+                              existingPdfUrl = null;
+                            }),
+                            icon: const Icon(Icons.close_rounded, color: AppTheme.expenseRed, size: 20),
+                          ),
+                        TextButton.icon(
+                          onPressed: () async {
+                            final files = await FilePicker.pickFiles(
+                              type: FileType.custom,
+                              allowedExtensions: ['pdf'],
+                            );
+                            if (files.isNotEmpty) {
+                              setModalState(() => pickedPdf = files.first);
+                            }
+                          },
+                          icon: const Icon(Icons.upload_file_rounded, size: 16),
+                          label: const Text('Pilih PDF'),
+                        ),
+                      ],
+                    ),
+                  ),
 
                   Row(
                     children: [
@@ -5912,29 +5974,53 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
 
                             final messenger = ScaffoldMessenger.of(context);
                             final finance = context.read<FinanceProvider>();
+                            final auth = context.read<AuthProvider>();
+
+                            String? finalPdfUrl = existingPdfUrl;
+                            if (pickedPdf != null) {
+                              try {
+                                final pdfBytes = await pickedPdf!.readAsBytes();
+                                final res = await auth.apiClient.postMultipart(
+                                  ApiConstants.uploadInvoice,
+                                  (!kIsWeb && pickedPdf!.path != null) ? File(pickedPdf!.path!) : null,
+                                  bytes: pdfBytes,
+                                  filename: pickedPdf!.name,
+                                );
+                                finalPdfUrl = res['invoice_pdf_url']?.toString();
+                              } catch (e) {
+                                if (mounted) {
+                                  setModalState(() {
+                                    isSaving = false;
+                                    errorText = 'Gagal upload PDF invoice: $e';
+                                  });
+                                }
+                                return;
+                              }
+                            }
+
                             final bool success;
                             if (isEdit) {
                               success = await finance.updateProject(existing.id, {
                                 'invoice_number': invoiceCtrl.text.trim().isNotEmpty ? invoiceCtrl.text.trim() : null,
+                                'invoice_pdf_url': finalPdfUrl,
                                 'name': name,
                                 'description': descCtrl.text.trim().isNotEmpty ? descCtrl.text.trim() : null,
                                 'target_budget': budget,
-                                'billing_amount': billingVal,
-                                'fee_management_percent': feePct,
-                                'ppn_percent': ppnPct,
-                                'pph_percent': pphPct,
+                                'job_value': jobVal,
+                                'fee_management': feeMgtVal,
+                                'billing_amount': grandTotalVal,
                                 'payment_status': paymentStatus,
                               });
                             } else {
                               success = await finance.createProject(
                                 invoiceNumber: invoiceCtrl.text.trim().isNotEmpty ? invoiceCtrl.text.trim() : null,
+                                invoicePdfUrl: finalPdfUrl,
                                 name: name,
                                 description: descCtrl.text.trim().isNotEmpty ? descCtrl.text.trim() : null,
                                 targetBudget: budget,
-                                billingAmount: billingVal,
-                                feeManagementPercent: feePct,
-                                ppnPercent: ppnPct,
-                                pphPercent: pphPct,
+                                jobValue: jobVal,
+                                feeManagement: feeMgtVal,
+                                billingAmount: grandTotalVal,
                                 paymentStatus: paymentStatus,
                               );
                             }
@@ -5956,9 +6042,9 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                             }
                           },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF1C1C1E),
+                      backgroundColor: const Color(0xFF0F766E),
                       foregroundColor: Colors.white,
-                      minimumSize: const Size(double.infinity, 46),
+                      minimumSize: const Size(double.infinity, 48),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
                     child: isSaving
@@ -5971,6 +6057,30 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
           );
         },
       ),
+    );
+  }
+
+  Widget _buildTaxPreviewRow(String label, String value, {bool isBold = false, Color? valueColor}) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: isBold ? 12.5 : 11.5,
+            fontWeight: isBold ? FontWeight.w700 : FontWeight.w500,
+            color: isBold ? AppTheme.textPrimary : AppTheme.textSecondary,
+          ),
+        ),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: isBold ? 13 : 11.5,
+            fontWeight: isBold ? FontWeight.w800 : FontWeight.w600,
+            color: valueColor ?? AppTheme.textPrimary,
+          ),
+        ),
+      ],
     );
   }
 
@@ -6741,6 +6851,33 @@ class _ProjectDetailBottomSheetState extends State<_ProjectDetailBottomSheet> {
     }
   }
 
+  Widget _buildDetailTaxRow(String label, String value, {bool isBold = false, Color? valueColor}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: isBold ? 12 : 11.5,
+              fontWeight: isBold ? FontWeight.w700 : FontWeight.w500,
+              color: isBold ? AppTheme.textPrimary : AppTheme.textSecondary,
+            ),
+          ),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: isBold ? 12.5 : 11.5,
+              fontWeight: isBold ? FontWeight.w800 : FontWeight.w600,
+              color: valueColor ?? AppTheme.textPrimary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final proj = _projectDetails?['project'] as Map<String, dynamic>?;
@@ -6797,6 +6934,72 @@ class _ProjectDetailBottomSheetState extends State<_ProjectDetailBottomSheet> {
           if (description?.isNotEmpty == true) ...[
             const SizedBox(height: 4),
             Text(description!, style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary, height: 1.35)),
+          ],
+          if ((proj?['job_value'] ?? widget.project.jobValue) > 0 || (proj?['subtotal_amount'] ?? widget.project.subtotalAmount) > 0) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Rincian Nilai & Pajak Proyek', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.textPrimary)),
+                  const SizedBox(height: 8),
+                  _buildDetailTaxRow('Nilai Pekerjaan', _formatRupiah(int.tryParse(proj?['job_value']?.toString() ?? '') ?? widget.project.jobValue)),
+                  _buildDetailTaxRow('Fee Management', _formatRupiah(int.tryParse(proj?['fee_management']?.toString() ?? '') ?? widget.project.feeManagement)),
+                  _buildDetailTaxRow('Subtotal', _formatRupiah(int.tryParse(proj?['subtotal_amount']?.toString() ?? '') ?? widget.project.subtotalAmount)),
+                  _buildDetailTaxRow('DPP (11/12)', _formatRupiah(int.tryParse(proj?['dpp_amount']?.toString() ?? '') ?? widget.project.dppAmount)),
+                  _buildDetailTaxRow('PPN 12%', '+ ${_formatRupiah(int.tryParse(proj?['ppn_amount']?.toString() ?? '') ?? widget.project.ppnAmount)}'),
+                  _buildDetailTaxRow('Grand Total', _formatRupiah(int.tryParse(proj?['grand_total']?.toString() ?? '') ?? widget.project.grandTotal), isBold: true),
+                  _buildDetailTaxRow('PPh 22 (1,5%)', '- ${_formatRupiah(int.tryParse(proj?['pph_amount']?.toString() ?? '') ?? widget.project.pphAmount)}', valueColor: AppTheme.expenseRed),
+                  const Divider(height: 12),
+                  _buildDetailTaxRow('Netto Diterima', _formatRupiah(int.tryParse(proj?['netto_amount']?.toString() ?? '') ?? widget.project.nettoAmount), isBold: true, valueColor: AppTheme.incomeGreen),
+                ],
+              ),
+            ),
+          ],
+          if ((proj?['invoice_pdf_url']?.toString() ?? widget.project.invoicePdfUrl ?? '').isNotEmpty) ...[
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: () async {
+                final pdfPath = proj?['invoice_pdf_url']?.toString() ?? widget.project.invoicePdfUrl ?? '';
+                final fullUrl = '${ApiConstants.baseUrl.replaceAll('/api/v1', '')}$pdfPath';
+                if (kIsWeb) {
+                  await Clipboard.setData(ClipboardData(text: fullUrl));
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Link PDF Invoice disalin: $fullUrl')),
+                    );
+                  }
+                } else {
+                  try {
+                    final resp = await http.get(Uri.parse(fullUrl));
+                    final dir = await getTemporaryDirectory();
+                    final f = File('${dir.path}/invoice_${widget.project.id}.pdf');
+                    await f.writeAsBytes(resp.bodyBytes);
+                    await OpenFilex.open(f.path);
+                  } catch (e) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Gagal membuka PDF: $e')),
+                      );
+                    }
+                  }
+                }
+              },
+              icon: const Icon(Icons.picture_as_pdf_rounded, color: AppTheme.expenseRed, size: 18),
+              label: const Text('Buka / Salin PDF Invoice', style: TextStyle(fontWeight: FontWeight.w600)),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFF0F766E),
+                side: const BorderSide(color: Color(0xFF0F766E)),
+                minimumSize: const Size(double.infinity, 44),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
           ],
           const SizedBox(height: 14),
 

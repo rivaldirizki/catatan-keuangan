@@ -3,14 +3,19 @@ class ProjectModel {
   final int companyId;
   final int createdBy;
   final String? invoiceNumber;
+  final String? invoicePdfUrl;
   final String name;
   final String? description;
   final int targetBudget;
+  final int jobValue;
   final int billingAmount;
   final double feeManagementPercent;
   final int feeManagement;
+  final int subtotalAmount;
+  final int dppAmount;
   final double ppnPercent;
   final int ppnAmount;
+  final int grandTotal;
   final double pphPercent;
   final int pphAmount;
   final int nettoAmount;
@@ -30,14 +35,19 @@ class ProjectModel {
     required this.companyId,
     required this.createdBy,
     this.invoiceNumber,
+    this.invoicePdfUrl,
     required this.name,
     this.description,
     required this.targetBudget,
+    this.jobValue = 0,
     this.billingAmount = 0,
     this.feeManagementPercent = 0,
     this.feeManagement = 0,
+    this.subtotalAmount = 0,
+    this.dppAmount = 0,
     this.ppnPercent = 0,
     this.ppnAmount = 0,
+    this.grandTotal = 0,
     this.pphPercent = 0,
     this.pphAmount = 0,
     this.nettoAmount = 0,
@@ -56,9 +66,17 @@ class ProjectModel {
   bool get isPaid => paymentStatus == 'paid';
 
   factory ProjectModel.fromJson(Map<String, dynamic> json) {
+    final jobVal = int.tryParse(json['job_value']?.toString() ?? '0') ?? 0;
     final billing = int.tryParse(json['billing_amount']?.toString() ?? '0') ?? 0;
     final fee = int.tryParse(json['fee_management']?.toString() ?? '0') ?? 0;
+    final subtotal = json['subtotal_amount'] != null
+        ? (int.tryParse(json['subtotal_amount'].toString()) ?? (jobVal + fee))
+        : (jobVal > 0 ? jobVal + fee : billing);
+    final dpp = int.tryParse(json['dpp_amount']?.toString() ?? '0') ?? 0;
     final ppn = int.tryParse(json['ppn_amount']?.toString() ?? '0') ?? 0;
+    final grand = json['grand_total'] != null
+        ? (int.tryParse(json['grand_total'].toString()) ?? (subtotal + ppn))
+        : (subtotal + ppn);
     final pph = int.tryParse(json['pph_amount']?.toString() ?? '0') ?? 0;
     final netto = json['netto_amount'] != null
         ? (int.tryParse(json['netto_amount'].toString()) ?? 0)
@@ -69,14 +87,19 @@ class ProjectModel {
       companyId: json['company_id'] as int,
       createdBy: json['created_by'] as int,
       invoiceNumber: json['invoice_number']?.toString(),
+      invoicePdfUrl: json['invoice_pdf_url']?.toString(),
       name: json['name'] as String,
       description: json['description'] as String?,
       targetBudget: int.tryParse(json['target_budget']?.toString() ?? '0') ?? 0,
+      jobValue: jobVal,
       billingAmount: billing,
       feeManagementPercent: double.tryParse(json['fee_management_percent']?.toString() ?? '0') ?? 0,
       feeManagement: fee,
+      subtotalAmount: subtotal,
+      dppAmount: dpp,
       ppnPercent: double.tryParse(json['ppn_percent']?.toString() ?? '0') ?? 0,
       ppnAmount: ppn,
+      grandTotal: grand,
       pphPercent: double.tryParse(json['pph_percent']?.toString() ?? '0') ?? 0,
       pphAmount: pph,
       nettoAmount: netto,
@@ -101,14 +124,19 @@ class ProjectModel {
       'company_id': companyId,
       'created_by': createdBy,
       'invoice_number': invoiceNumber,
+      'invoice_pdf_url': invoicePdfUrl,
       'name': name,
       'description': description,
       'target_budget': targetBudget,
+      'job_value': jobValue,
       'billing_amount': billingAmount,
       'fee_management_percent': feeManagementPercent,
       'fee_management': feeManagement,
+      'subtotal_amount': subtotalAmount,
+      'dpp_amount': dppAmount,
       'ppn_percent': ppnPercent,
       'ppn_amount': ppnAmount,
+      'grand_total': grandTotal,
       'pph_percent': pphPercent,
       'pph_amount': pphAmount,
       'netto_amount': nettoAmount,

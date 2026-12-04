@@ -41,6 +41,11 @@ if (!fs.existsSync(uploadsReceiptsDir)) {
   fs.mkdirSync(uploadsReceiptsDir, { recursive: true });
 }
 
+const uploadsInvoicesDir = path.join(__dirname, '..', 'uploads', 'invoices');
+if (!fs.existsSync(uploadsInvoicesDir)) {
+  fs.mkdirSync(uploadsInvoicesDir, { recursive: true });
+}
+
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
     cb(null, uploadsChatDir);
@@ -77,6 +82,28 @@ const uploadReceipt = multer({
       cb(null, true);
     } else {
       cb(new Error('Format bukti foto harus JPG, PNG, atau WEBP'));
+    }
+  }
+});
+
+const invoiceStorage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, uploadsInvoicesDir);
+  },
+  filename: (req, file, cb) => {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+    cb(null, `invoice-${uniqueSuffix}.pdf`);
+  }
+});
+
+const uploadInvoice = multer({
+  storage: invoiceStorage,
+  limits: { fileSize: 10 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype === 'application/pdf' || file.originalname.toLowerCase().endsWith('.pdf')) {
+      cb(null, true);
+    } else {
+      cb(new Error('File invoice harus berformat PDF'));
     }
   }
 });
@@ -432,6 +459,14 @@ app.post('/api/v1/uploads/receipt', authenticateJWT, uploadReceipt.single('file'
   }
   const receiptUrl = `/uploads/receipts/${req.file.filename}`;
   res.status(201).json({ receipt_url: receiptUrl });
+});
+
+app.post('/api/v1/uploads/invoice', authenticateJWT, uploadInvoice.single('file'), (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ error: 'File PDF invoice wajib diunggah' });
+  }
+  const invoicePdfUrl = `/uploads/invoices/${req.file.filename}`;
+  res.status(201).json({ invoice_pdf_url: invoicePdfUrl });
 });
 
 app.get('/api/v1/company/cashflow-ledger', authenticateJWT, async (req, res) => {

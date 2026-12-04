@@ -127,4 +127,33 @@ describe('Company Overhaul Test Suite', () => {
     assert.equal(summary.total_project_margin, 3000000);
     assert.equal(summary.real_balance, 16000000);
   });
+
+  it('should auto-calculate project subtotal, DPP (11/12), PPN 12%, Grand Total, PPh 22 (1.5%), and Netto', async () => {
+    const owner = await AuthService.register('TaxOwner', `tax_${Date.now()}@co.com`, 'secret123');
+    const comp = await CompanyService.createCompany(owner.user.id, 'PT Pajak Akurat');
+
+    // Nilai pekerjaan = 100.000.000, Fee Mgt = 20.000.000 -> Subtotal = 120.000.000
+    // DPP = round(11/12 * 120.000.000) = 110.000.000
+    // PPN 12% = 12% * 110.000.000 = 13.200.000
+    // Grand Total = 120.000.000 + 13.200.000 = 133.200.000
+    // PPh 22 = 1.5% * 120.000.000 = 1.800.000
+    // Netto = 133.200.000 - 13.200.000 - 1.800.000 = 118.200.000
+    const proj = await ProjectService.createProject(comp.id, owner.user.id, {
+      name: 'Proyek Pengadaan',
+      job_value: 100000000,
+      fee_management: 20000000,
+      invoice_number: 'INV/2026/100',
+      invoice_pdf_url: '/uploads/invoices/inv-100.pdf'
+    });
+
+    assert.equal(proj.job_value, 100000000);
+    assert.equal(proj.fee_management, 20000000);
+    assert.equal(proj.subtotal_amount, 120000000);
+    assert.equal(proj.dpp_amount, 110000000);
+    assert.equal(proj.ppn_amount, 13200000);
+    assert.equal(proj.grand_total, 133200000);
+    assert.equal(proj.pph_amount, 1800000);
+    assert.equal(proj.netto_amount, 118200000);
+    assert.equal(proj.invoice_pdf_url, '/uploads/invoices/inv-100.pdf');
+  });
 });

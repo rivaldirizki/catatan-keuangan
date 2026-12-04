@@ -5,6 +5,8 @@ class DebtModel {
   final int? companyId;
   final String type; // 'payable' (hutang) or 'receivable' (piutang)
   final String personName;
+  final int principalAmount;
+  final int interestAmount;
   final int totalAmount;
   final int remainingAmount;
   final int installmentsCount;
@@ -22,6 +24,8 @@ class DebtModel {
     this.companyId,
     required this.type,
     required this.personName,
+    this.principalAmount = 0,
+    this.interestAmount = 0,
     required this.totalAmount,
     required this.remainingAmount,
     this.installmentsCount = 1,
@@ -40,6 +44,12 @@ class DebtModel {
 
   factory DebtModel.fromJson(Map<String, dynamic> json) {
     final total = int.tryParse(json['total_amount'].toString()) ?? 0;
+    final principal = json['principal_amount'] != null
+        ? (int.tryParse(json['principal_amount'].toString()) ?? total)
+        : total;
+    final interest = json['interest_amount'] != null
+        ? (int.tryParse(json['interest_amount'].toString()) ?? 0)
+        : 0;
     final remaining = int.tryParse(json['remaining_amount'].toString()) ?? 0;
     final installments = int.tryParse(json['installments_count']?.toString() ?? '1') ?? 1;
     return DebtModel(
@@ -49,6 +59,8 @@ class DebtModel {
       companyId: json['company_id'] != null ? json['company_id'] as int : null,
       type: json['type'] as String,
       personName: json['person_name'] as String,
+      principalAmount: principal,
+      interestAmount: interest,
       totalAmount: total,
       remainingAmount: remaining,
       installmentsCount: installments > 0 ? installments : 1,
@@ -69,6 +81,8 @@ class DebtModel {
       'company_id': companyId,
       'type': type,
       'person_name': personName,
+      'principal_amount': principalAmount,
+      'interest_amount': interestAmount,
       'total_amount': totalAmount,
       'remaining_amount': remainingAmount,
       'installments_count': installmentsCount,
@@ -91,6 +105,8 @@ class DebtReminderModel {
   final int? companyId;
   final String type; // 'payable' or 'receivable'
   final String personName;
+  final int principalAmount;
+  final int interestAmount;
   final int totalAmount;
   final int remainingAmount;
   final int installmentsCount;
@@ -110,6 +126,8 @@ class DebtReminderModel {
     this.companyId,
     required this.type,
     required this.personName,
+    this.principalAmount = 0,
+    this.interestAmount = 0,
     required this.totalAmount,
     required this.remainingAmount,
     required this.installmentsCount,

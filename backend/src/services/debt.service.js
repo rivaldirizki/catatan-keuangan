@@ -18,9 +18,12 @@ function computeDueStatus(debt, today = getWibDateString()) {
 }
 
 export const DebtService = {
-  async createDebt(userId, type, personName, amount, dueDate, notes = '', scope = 'personal', familyId = null, companyId = null, installmentsCount = 1, idempotencyKey = null, invoiceDate = null) {
-    const numAmount = Number(amount);
-    if (numAmount <= 0) throw new Error('Debt amount must be greater than 0');
+  async createDebt(userId, type, personName, amount, dueDate, notes = '', scope = 'personal', familyId = null, companyId = null, installmentsCount = 1, idempotencyKey = null, invoiceDate = null, principalAmount = null, interestAmount = 0, walletId = null, receiptUrl = null) {
+    const rawPrincipal = principalAmount !== null && principalAmount !== undefined ? Number(principalAmount) : Number(amount);
+    const numInterest = Math.max(0, Number(interestAmount) || 0);
+    const numPrincipal = Number(rawPrincipal);
+    const numAmount = numPrincipal + numInterest;
+    if (!Number.isFinite(numPrincipal) || numPrincipal <= 0) throw new Error('Debt principal amount must be greater than 0');
     if (!['payable', 'receivable'].includes(type)) {
       throw new Error("Invalid debt type: must be 'payable' or 'receivable'");
     }
@@ -39,6 +42,8 @@ export const DebtService = {
           company_id: d.company_id,
           type: d.type,
           person_name: d.person_name,
+          principal_amount: Number(d.principal_amount ?? d.total_amount),
+          interest_amount: Number(d.interest_amount ?? 0),
           total_amount: Number(d.total_amount),
           remaining_amount: Number(d.remaining_amount),
           installments_count: Number(d.installments_count || 1),
@@ -60,28 +65,60 @@ export const DebtService = {
     const compId = targetScope === 'company' ? companyId : null;
     const invDate = invoiceDate || null;
 
-    const insertRes = await db.query(
-      'INSERT INTO debts (user_id, family_id, company_id, type, person_name, total_amount, remaining_amount, installments_count, invoice_date, due_date, status, scope, notes, idempotency_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [userId, famId, compId, type, personName.trim(), numAmount, numAmount, numInstallments, invDate, dueDate, 'unpaid', targetScope, notes || '', idempotencyKey]
-    );
+    return await db.transaction(async (trx) => {
+      const insertRes = await trx.query(
+        'INSERT INTO debts (user_id, family_id, company_id, type, person_name, principal_amount, interest_amount, total_amount, remaining_amount, installments_count, invoice_date, due_date, status, scope, notes, idempotency_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [userId, famId, compId, type, personName.trim(), numPrincipal, numInterest, numAmount, numAmount, numInstallments, invDate, dueDate, 'unpaid', targetScope, notes || '', idempotencyKey]
+      );
 
-    return {
-      id: insertRes.insertId,
-      user_id: userId,
-      family_id: famId,
-      company_id: compId,
-      type,
-      person_name: personName.trim(),
-      total_amount: numAmount,
-      remaining_amount: numAmount,
-      installments_count: numInstallments,
-      installment_amount: Math.round(numAmount / numInstallments),
-      invoice_date: invDate,
-      due_date: dueDate,
-      status: 'unpaid',
-      scope: targetScope,
-      notes: notes || ''
-    };
+      let creditedWalletId = null;
+      let newWalletBalance = null;
+      if (targetScope === 'company' && type === 'payable' && compId) {
+        let targetWallet = null;
+        if (walletId) {
+          const wRows = await trx.query('SELECT * FROM wallets WHERE id = ? AND company_id = ? AND scope = "company"', [walletId, compId]);
+          if (wRows && wRows.length > 0) targetWallet = wRows[0];
+        }
+        if (!targetWallet) {
+          const wRows = await trx.query('SELECT * FROM wallets WHERE company_id = ? AND scope = "company" ORDER BY id ASC LIMIT 1', [compId]);
+          if (wRows && wRows.length > 0) targetWallet = wRows[0];
+        }
+        if (targetWallet) {
+          creditedWalletId = targetWallet.id;
+          newWalletBalance = Number(targetWallet.balance) + numPrincipal;
+          await trx.query('UPDATE wallets SET balance = ? WHERE id = ?', [newWalletBalance, targetWallet.id]);
+
+          const txDate = invDate || getWibDateString();
+          const txNotes = notes ? `Pencairan Hutang Modal (${personName.trim()}): ${notes}` : `Pencairan Hutang Modal dari ${personName.trim()}`;
+          await trx.query(
+            'INSERT INTO transactions (user_id, family_id, company_id, wallet_id, category_id, type, amount, transaction_date, notes, receipt_url, destination_wallet_id, destination_saving_id, debt_id, scope) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [userId, null, compId, targetWallet.id, null, 'income', numPrincipal, txDate, txNotes, receiptUrl || null, null, null, insertRes.insertId, 'company']
+          );
+        }
+      }
+
+      return {
+        id: insertRes.insertId,
+        user_id: userId,
+        family_id: famId,
+        company_id: compId,
+        type,
+        person_name: personName.trim(),
+        principal_amount: numPrincipal,
+        interest_amount: numInterest,
+        total_amount: numAmount,
+        remaining_amount: numAmount,
+        installments_count: numInstallments,
+        installment_amount: Math.round(numAmount / numInstallments),
+        invoice_date: invDate,
+        due_date: dueDate,
+        status: 'unpaid',
+        scope: targetScope,
+        notes: notes || '',
+        credited_wallet_id: creditedWalletId,
+        new_wallet_balance: newWalletBalance
+      };
+    });
   },
 
   async getDebtById(debtId) {
@@ -92,6 +129,8 @@ export const DebtService = {
     const count = Number(debt.installments_count || 1);
     return {
       ...debt,
+      principal_amount: Number(debt.principal_amount ?? total),
+      interest_amount: Number(debt.interest_amount ?? 0),
       total_amount: total,
       remaining_amount: Number(debt.remaining_amount),
       installments_count: count,
@@ -118,10 +157,10 @@ export const DebtService = {
       sql += '((family_id = ? AND scope = "family") OR (user_id = ? AND scope = "family"))';
       params.push(familyId, userId);
     } else if (viewMode === 'company' && companyId) {
-      sql += '((company_id = ? AND scope = "company") OR (user_id = ? AND scope = "company"))';
-      params.push(companyId, userId);
+      sql += '(company_id = ? AND scope = "company")';
+      params.push(companyId);
     } else {
-      sql += 'user_id = ?';
+      sql += '(user_id = ? AND (scope IS NULL OR scope = "personal"))';
       params.push(userId);
     }
     sql += ' ORDER BY due_date ASC';
@@ -132,6 +171,8 @@ export const DebtService = {
       const count = Number(debt.installments_count || 1);
       return {
         ...debt,
+        principal_amount: Number(debt.principal_amount ?? total),
+        interest_amount: Number(debt.interest_amount ?? 0),
         total_amount: total,
         remaining_amount: Number(debt.remaining_amount),
         installments_count: count,
@@ -214,7 +255,7 @@ export const DebtService = {
     });
   },
 
-  async recordPayment(userId, debtId, walletId, paymentAmount, date = getWibDateString(), notes = '') {
+  async recordPayment(userId, debtId, walletId, paymentAmount, date = getWibDateString(), notes = '', receiptUrl = null) {
     const numPayment = Number(paymentAmount);
     if (!Number.isFinite(numPayment) || numPayment <= 0) throw new Error('Payment amount must be greater than 0');
 
@@ -234,12 +275,11 @@ export const DebtService = {
 
     const wallet = await WalletService.getWalletById(walletId);
     if (!wallet) throw new Error('Wallet not found');
-    if (wallet.user_id !== userId) {
-      throw new Error('Akses ditolak: Dompet bukan milik Anda');
-    }
-
-    if (debt.type === 'payable' && Number(wallet.balance) < numPayment) {
-      throw new Error('Insufficient wallet balance to pay debt');
+    const isWalletOwner = wallet.user_id === userId;
+    const isCompanyWallet = isCompanyDebt && wallet.scope === 'company' && Number(wallet.company_id) === Number(debt.company_id);
+    const isFamilyWallet = isFamilyDebt && wallet.scope === 'family' && Number(wallet.family_id) === Number(debt.family_id);
+    if (!isWalletOwner && !isCompanyWallet && !isFamilyWallet) {
+      throw new Error('Akses ditolak: Dompet bukan milik Anda atau perusahaan Anda');
     }
 
     return await db.transaction(async (trx) => {
@@ -255,8 +295,8 @@ export const DebtService = {
       const txType = 'debt_payment';
       const memo = notes || (debt.type === 'payable' ? `Bayar hutang ke: ${debt.person_name}` : `Terima piutang dari: ${debt.person_name}`);
       await trx.query(
-        'INSERT INTO transactions (user_id, family_id, company_id, wallet_id, category_id, type, amount, transaction_date, notes, destination_wallet_id, destination_saving_id, debt_id, scope) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        [userId, debt.family_id, debt.company_id || null, walletId, null, txType, numPayment, date, memo, null, null, debtId, debt.scope]
+        'INSERT INTO transactions (user_id, family_id, company_id, wallet_id, category_id, type, amount, transaction_date, notes, receipt_url, destination_wallet_id, destination_saving_id, debt_id, scope) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [userId, debt.family_id, debt.company_id || null, walletId, null, txType, numPayment, date, memo, receiptUrl || null, null, null, debtId, debt.scope]
       );
 
       return {

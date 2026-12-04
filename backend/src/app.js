@@ -35,6 +35,11 @@ if (!fs.existsSync(uploadsChatDir)) {
   fs.mkdirSync(uploadsChatDir, { recursive: true });
 }
 
+const uploadsReceiptsDir = path.join(__dirname, '..', 'uploads', 'receipts');
+if (!fs.existsSync(uploadsReceiptsDir)) {
+  fs.mkdirSync(uploadsReceiptsDir, { recursive: true });
+}
+
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
     cb(null, uploadsChatDir);
@@ -46,9 +51,33 @@ const storage = multer.diskStorage({
   }
 });
 
+const receiptStorage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, uploadsReceiptsDir);
+  },
+  filename: (req, file, cb) => {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+    const ext = path.extname(file.originalname) || '.jpg';
+    cb(null, `receipt-${uniqueSuffix}${ext}`);
+  }
+});
+
 const upload = multer({
   storage,
   limits: { fileSize: 50 * 1024 * 1024 }
+});
+
+const uploadReceipt = multer({
+  storage: receiptStorage,
+  limits: { fileSize: 2 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const allowed = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+    if (allowed.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Format bukti foto harus JPG, PNG, atau WEBP'));
+    }
+  }
 });
 
 app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
@@ -347,7 +376,63 @@ app.patch('/api/v1/projects/:id/payment-status', authenticateJWT, async (req, re
   }
 });
 
-// Company Financial Reports (Cashflow Ledger, Outstanding Projects, Capital Investments)
+// Company Financial Reports (Summary, Cashflow Ledger, Outstanding Projects, Capital Investments)
+app.get('/api/v1/company/summary', authenticateJWT, async (req, res) => {
+  try {
+    const user = await AuthService.getUserById(req.user.id);
+    if (!user || !user.company_id) {
+      return res.json({ cash_balance: 0, total_project_margin: 0, real_balance: 0, total_company_debt: 0 });
+    }
+    const summary = await CompanyService.getCompanySummary(user.company_id);
+    res.json(summary);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/v1/sync/version', authenticateJWT, async (req, res) => {
+  try {
+    const user = await AuthService.getUserById(req.user.id);
+    if (!user) return res.status(401).json({ error: 'Unauthorized' });
+    const companyId = user.company_id || null;
+    const familyId = user.family_id || null;
+
+    const [txRows, walletRows, debtRows, projectRows] = await Promise.all([
+      db.query('SELECT COUNT(*) AS cnt, COALESCE(MAX(id), 0) AS max_id FROM transactions'),
+      db.query('SELECT COUNT(*) AS cnt, COALESCE(SUM(balance), 0) AS sum_bal FROM wallets'),
+      db.query('SELECT COUNT(*) AS cnt, COALESCE(SUM(remaining_amount), 0) AS sum_rem FROM debts'),
+      companyId
+        ? db.query('SELECT COUNT(*) AS cnt, COALESCE(SUM(current_income - current_expense), 0) AS sum_margin FROM projects WHERE company_id = ?', [companyId])
+        : Promise.resolve([{ cnt: 0, sum_margin: 0 }])
+    ]);
+
+    const version = [
+      txRows?.[0]?.cnt || 0,
+      txRows?.[0]?.max_id || 0,
+      walletRows?.[0]?.cnt || 0,
+      walletRows?.[0]?.sum_bal || 0,
+      debtRows?.[0]?.cnt || 0,
+      debtRows?.[0]?.sum_rem || 0,
+      projectRows?.[0]?.cnt || 0,
+      projectRows?.[0]?.sum_margin || 0,
+      companyId || 0,
+      familyId || 0
+    ].join(':');
+
+    res.json({ version });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/v1/uploads/receipt', authenticateJWT, uploadReceipt.single('file'), (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ error: 'File bukti foto wajib diunggah' });
+  }
+  const receiptUrl = `/uploads/receipts/${req.file.filename}`;
+  res.status(201).json({ receipt_url: receiptUrl });
+});
+
 app.get('/api/v1/company/cashflow-ledger', authenticateJWT, async (req, res) => {
   try {
     const user = await AuthService.getUserById(req.user.id);
@@ -459,11 +544,11 @@ app.get('/api/v1/transactions/summary', authenticateJWT, async (req, res) => {
 
 app.post('/api/v1/transactions/income', authenticateJWT, async (req, res) => {
   try {
-    const { wallet_id, category_id, amount, date, notes, isFamily } = req.body;
+    const { wallet_id, category_id, amount, date, notes, isFamily, receipt_url } = req.body;
     const isCompany = req.body.isCompany === true || req.body.scope === 'company' || req.query.viewMode === 'company';
     const idempotencyKey = req.body.idempotency_key || req.headers['x-idempotency-key'] || null;
     const user = await AuthService.getUserById(req.user.id);
-    const result = await TransactionService.recordIncome(user.id, wallet_id, category_id, amount, date || getWibDateString(), notes, isFamily, user.family_id, idempotencyKey, user.company_id, isCompany);
+    const result = await TransactionService.recordIncome(user.id, wallet_id, category_id, amount, date || getWibDateString(), notes, isFamily, user.family_id, idempotencyKey, user.company_id, isCompany, receipt_url || null);
     res.status(result.already_processed ? 200 : 201).json(result);
   } catch (err) {
     res.status(400).json({ error: err.message });
@@ -472,12 +557,28 @@ app.post('/api/v1/transactions/income', authenticateJWT, async (req, res) => {
 
 app.post('/api/v1/transactions/expense', authenticateJWT, async (req, res) => {
   try {
-    const { wallet_id, category_id, amount, date, notes, isFamily } = req.body;
+    const { wallet_id, category_id, amount, date, notes, isFamily, receipt_url } = req.body;
     const isCompany = req.body.isCompany === true || req.body.scope === 'company' || req.query.viewMode === 'company';
     const idempotencyKey = req.body.idempotency_key || req.headers['x-idempotency-key'] || null;
     const user = await AuthService.getUserById(req.user.id);
-    const result = await TransactionService.recordExpense(user.id, wallet_id, category_id, amount, date || getWibDateString(), notes, isFamily, user.family_id, idempotencyKey, user.company_id, isCompany);
+    const result = await TransactionService.recordExpense(user.id, wallet_id, category_id, amount, date || getWibDateString(), notes, isFamily, user.family_id, idempotencyKey, user.company_id, isCompany, receipt_url || null);
     res.status(result.already_processed ? 200 : 201).json(result);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.delete('/api/v1/transactions/:id', authenticateJWT, async (req, res) => {
+  try {
+    const user = await AuthService.getUserById(req.user.id);
+    const result = await TransactionService.deleteTransaction(user.id, Number(req.params.id), user.company_id);
+    if (result.receipt_url && result.receipt_url.startsWith('/uploads/receipts/')) {
+      const filePath = path.join(__dirname, '..', result.receipt_url);
+      if (fs.existsSync(filePath)) {
+        fs.unlinkSync(filePath);
+      }
+    }
+    res.json(result);
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
@@ -562,7 +663,20 @@ app.get('/api/v1/debts/reminders', authenticateJWT, async (req, res) => {
 
 app.post('/api/v1/debts', authenticateJWT, async (req, res) => {
   try {
-    const { type, person_name, amount, due_date, notes, scope, installments_count, invoice_date } = req.body;
+    const {
+      type,
+      person_name,
+      amount,
+      principal_amount,
+      interest_amount,
+      wallet_id,
+      receipt_url,
+      due_date,
+      notes,
+      scope,
+      installments_count,
+      invoice_date
+    } = req.body;
     const idempotencyKey = req.body.idempotency_key || req.headers['x-idempotency-key'] || null;
     const user = await AuthService.getUserById(req.user.id);
     const targetScope = scope || 'personal';
@@ -581,7 +695,11 @@ app.post('/api/v1/debts', authenticateJWT, async (req, res) => {
       compId,
       installments_count || 1,
       idempotencyKey,
-      invoice_date || null
+      invoice_date || null,
+      principal_amount ?? null,
+      interest_amount ?? 0,
+      wallet_id || null,
+      receipt_url || null
     );
     res.status(debt.already_processed ? 200 : 201).json(debt);
   } catch (err) {
@@ -592,8 +710,8 @@ app.post('/api/v1/debts', authenticateJWT, async (req, res) => {
 app.post('/api/v1/debts/:id/pay', authenticateJWT, async (req, res) => {
   try {
     const debtId = req.params.id;
-    const { wallet_id, amount, date, notes } = req.body;
-    const result = await DebtService.recordPayment(req.user.id, debtId, wallet_id, amount, date, notes);
+    const { wallet_id, amount, date, notes, receipt_url } = req.body;
+    const result = await DebtService.recordPayment(req.user.id, debtId, wallet_id, amount, date, notes, receipt_url || null);
     res.json(result);
   } catch (err) {
     res.status(400).json({ error: err.message });

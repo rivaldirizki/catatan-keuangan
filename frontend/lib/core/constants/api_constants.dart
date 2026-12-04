@@ -20,9 +20,12 @@ class ApiConstants {
   static const String companyJoin = '/company/join';
   static const String companyMembers = '/company/members';
   static const String companyCurrent = '/company/current';
+  static const String companySummary = '/company/summary';
   static const String companyCashflowLedger = '/company/cashflow-ledger';
   static const String companyOutstandingProjects = '/company/outstanding-projects';
   static const String companyCapitalInvestments = '/company/capital-investments';
+  static const String syncVersion = '/sync/version';
+  static const String uploadReceipt = '/uploads/receipt';
 
   // Projects
   static const String projects = '/projects';
@@ -38,7 +41,7 @@ class ApiConstants {
   static const String transactionSummary = '/transactions/summary';
   static const String transactionIncome = '/transactions/income';
   static const String transactionExpense = '/transactions/expense';
-  static const String transactionTransfer = '/transactions/transfer';
+  static String transactionDelete(int id) => '/transactions/$id';
 
   // Categories
   static const String categories = '/categories';

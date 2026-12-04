@@ -117,7 +117,15 @@ class _DebtsScreenState extends State<DebtsScreen> {
                   const SizedBox(height: 16),
 
                   DropdownButtonFormField<int>(
-                    initialValue: selectedWalletId,
+                    initialValue: (() {
+                      final scopedWallets = debt.scope == 'company'
+                          ? finance.wallets.where((w) => w.scope == 'company').toList()
+                          : finance.wallets.where((w) => w.scope != 'company').toList();
+                      final list = scopedWallets.isNotEmpty ? scopedWallets : finance.wallets;
+                      return list.any((w) => w.id == selectedWalletId)
+                          ? selectedWalletId
+                          : (list.isNotEmpty ? list.first.id : null);
+                    })(),
                     decoration: InputDecoration(
                       labelText: debt.type == 'payable' ? 'Dompet Pembayaran' : 'Dompet Penerima',
                       prefixIcon: const Icon(Icons.account_balance_wallet_outlined, size: 20),
@@ -125,7 +133,10 @@ class _DebtsScreenState extends State<DebtsScreen> {
                       filled: true,
                       fillColor: const Color(0xFFF2F2F7),
                     ),
-                    items: finance.wallets.map((w) {
+                    items: (debt.scope == 'company'
+                            ? finance.wallets.where((w) => w.scope == 'company').toList()
+                            : finance.wallets.where((w) => w.scope != 'company').toList())
+                        .map((w) {
                       return DropdownMenuItem(value: w.id, child: Text('${w.name} (${_formatRupiah(w.balance)})'));
                     }).toList(),
                     onChanged: (val) => setModalState(() => selectedWalletId = val),
@@ -194,6 +205,7 @@ class _DebtsScreenState extends State<DebtsScreen> {
 
     final personController = TextEditingController();
     final amountController = TextEditingController();
+    final interestController = TextEditingController(text: '0');
     final notesController = TextEditingController();
     final customInstallmentController = TextEditingController(text: '1');
     String type = 'payable'; // 'payable' or 'receivable'
@@ -205,6 +217,8 @@ class _DebtsScreenState extends State<DebtsScreen> {
     String selectedScope = finance.isCompanyView && hasCompany
         ? 'company'
         : (finance.isFamilyView && hasFamily ? 'family' : 'personal');
+    final companyWallets = finance.wallets.where((w) => w.scope == 'company').toList();
+    int? selectedCompanyWalletId = companyWallets.isNotEmpty ? companyWallets.first.id : null;
 
     showModalBottomSheet(
       context: context,
@@ -213,7 +227,11 @@ class _DebtsScreenState extends State<DebtsScreen> {
       builder: (ctx) {
         return StatefulBuilder(
           builder: (modalCtx, setModalState) {
-            final parsedAmount = int.tryParse(amountController.text.replaceAll('.', '').replaceAll(',', '')) ?? 0;
+            final parsedPrincipal = int.tryParse(amountController.text.replaceAll('.', '').replaceAll(',', '')) ?? 0;
+            final parsedInterest = (selectedScope == 'company' && type == 'payable')
+                ? (int.tryParse(interestController.text.replaceAll('.', '').replaceAll(',', '')) ?? 0)
+                : 0;
+            final parsedAmount = parsedPrincipal + parsedInterest;
             final currentInstallmentCount = isCustomInstallment
                 ? (int.tryParse(customInstallmentController.text.trim()) ?? 1)
                 : installmentsCount;
@@ -376,13 +394,70 @@ class _DebtsScreenState extends State<DebtsScreen> {
                       onChanged: (_) => setModalState(() {}),
                       style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                       decoration: InputDecoration(
-                        labelText: 'Total Nominal Tagihan',
+                        labelText: (selectedScope == 'company' && type == 'payable')
+                            ? 'Nominal Pinjaman Pokok (Masuk Kas)'
+                            : 'Total Nominal Tagihan',
                         prefixText: 'Rp ',
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
                         filled: true,
                         fillColor: const Color(0xFFF2F2F7),
                       ),
                     ),
+                    if (selectedScope == 'company' && type == 'payable') ...[
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: interestController,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [ThousandsSeparatorInputFormatter()],
+                        onChanged: (_) => setModalState(() {}),
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                        decoration: InputDecoration(
+                          labelText: 'Bunga (Nominal Rp)',
+                          prefixText: 'Rp ',
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                          filled: true,
+                          fillColor: const Color(0xFFF2F2F7),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      if (companyWallets.isNotEmpty)
+                        DropdownButtonFormField<int>(
+                          initialValue: selectedCompanyWalletId,
+                          decoration: InputDecoration(
+                            labelText: 'Masuk ke Kas Perusahaan',
+                            prefixIcon: const Icon(Icons.business_center_rounded, size: 18),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                            filled: true,
+                            fillColor: const Color(0xFFF2F2F7),
+                          ),
+                          items: companyWallets.map((w) {
+                            return DropdownMenuItem(value: w.id, child: Text('${w.name} (${_formatRupiah(w.balance)})'));
+                          }).toList(),
+                          onChanged: (val) => setModalState(() => selectedCompanyWalletId = val),
+                        ),
+                      const SizedBox(height: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: AppTheme.companyTeal.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppTheme.companyTeal.withValues(alpha: 0.25)),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              'Total Wajib Dikembalikan:',
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.companyTeal),
+                            ),
+                            Text(
+                              _formatRupiah(parsedAmount),
+                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppTheme.companyTeal),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 14),
 
                     // Cicilan / Tenor Selector
@@ -533,12 +608,16 @@ class _DebtsScreenState extends State<DebtsScreen> {
                     ElevatedButton(
                       onPressed: () async {
                         final person = personController.text.trim();
-                        final amount = int.tryParse(amountController.text.replaceAll('.', '').replaceAll(',', '')) ?? 0;
+                        final principal = int.tryParse(amountController.text.replaceAll('.', '').replaceAll(',', '')) ?? 0;
+                        final interest = (selectedScope == 'company' && type == 'payable')
+                            ? (int.tryParse(interestController.text.replaceAll('.', '').replaceAll(',', '')) ?? 0)
+                            : 0;
+                        final totalToRepay = principal + interest;
                         final finalInstallments = isCustomInstallment
                             ? (int.tryParse(customInstallmentController.text.trim()) ?? 1)
                             : installmentsCount;
 
-                        if (person.isEmpty || amount <= 0) {
+                        if (person.isEmpty || principal <= 0) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(content: Text('Nama pihak dan nominal harus diisi dengan benar')),
                           );
@@ -550,7 +629,10 @@ class _DebtsScreenState extends State<DebtsScreen> {
                         final success = await finance.createDebt(
                           personName: person,
                           type: type,
-                          amount: amount,
+                          amount: totalToRepay,
+                          principalAmount: principal,
+                          interestAmount: interest,
+                          walletId: (selectedScope == 'company' && type == 'payable') ? selectedCompanyWalletId : null,
                           dueDate: selectedDate.toIso8601String().split('T')[0],
                           notes: notesController.text,
                           scope: selectedScope,

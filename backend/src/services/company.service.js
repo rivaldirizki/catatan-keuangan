@@ -63,5 +63,32 @@ export const CompanyService = {
   async getCompanyById(companyId) {
     const companies = await db.query('SELECT * FROM companies WHERE id = ?', [companyId]);
     return companies && companies.length > 0 ? companies[0] : null;
+  },
+
+  async getCompanySummary(companyId) {
+    const wallets = await db.query(
+      'SELECT COALESCE(SUM(balance), 0) AS cash_balance FROM wallets WHERE company_id = ? AND scope = "company"',
+      [companyId]
+    );
+    const cashBalance = Number(wallets?.[0]?.cash_balance || 0);
+
+    const projects = await db.query(
+      'SELECT COALESCE(SUM(current_income - current_expense), 0) AS total_project_margin FROM projects WHERE company_id = ?',
+      [companyId]
+    );
+    const totalProjectMargin = Number(projects?.[0]?.total_project_margin || 0);
+
+    const debts = await db.query(
+      'SELECT COALESCE(SUM(remaining_amount), 0) AS total_company_debt FROM debts WHERE company_id = ? AND scope = "company" AND status != "paid" AND type = "payable"',
+      [companyId]
+    );
+    const totalCompanyDebt = Number(debts?.[0]?.total_company_debt || 0);
+
+    return {
+      cash_balance: cashBalance,
+      total_project_margin: totalProjectMargin,
+      real_balance: cashBalance + totalProjectMargin,
+      total_company_debt: totalCompanyDebt
+    };
   }
 };

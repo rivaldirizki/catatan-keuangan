@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/receipt_upload_helper.dart';
 import '../../core/utils/wib_date_utils.dart';
 import '../../models/transaction_model.dart';
 import '../../providers/finance_provider.dart';
@@ -283,17 +284,98 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 24),
-
-              ElevatedButton(
-                onPressed: () => Navigator.pop(ctx),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.textPrimary,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size(double.infinity, 50),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              if (tx.receiptUrl != null && tx.receiptUrl!.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                GestureDetector(
+                  onTap: () => ReceiptUploadHelper.showReceiptZoomDialog(ctx, tx.receiptUrl!),
+                  child: Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: Row(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.network(
+                            ReceiptUploadHelper.fullReceiptUrl(tx.receiptUrl!),
+                            width: 52,
+                            height: 52,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined, size: 32),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Bukti Foto Terlampir', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppTheme.textPrimary)),
+                              SizedBox(height: 2),
+                              Text('Ketuk untuk memperbesar foto', style: TextStyle(fontSize: 11.5, color: AppTheme.textSecondary)),
+                            ],
+                          ),
+                        ),
+                        const Icon(Icons.zoom_in_rounded, color: AppTheme.companyTeal),
+                      ],
+                    ),
+                  ),
                 ),
-                child: const Text('Tutup', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+              ],
+              const SizedBox(height: 20),
+
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () async {
+                        final confirm = await showDialog<bool>(
+                          context: ctx,
+                          builder: (dCtx) => AlertDialog(
+                            title: const Text('Hapus Transaksi?'),
+                            content: const Text('Saldo dompet & proyek akan otomatis dikembalikan seperti semula.'),
+                            actions: [
+                              TextButton(onPressed: () => Navigator.pop(dCtx, false), child: const Text('Batal')),
+                              TextButton(
+                                onPressed: () => Navigator.pop(dCtx, true),
+                                style: TextButton.styleFrom(foregroundColor: AppTheme.expenseRed),
+                                child: const Text('Hapus'),
+                              ),
+                            ],
+                          ),
+                        );
+                        if (confirm == true) {
+                          if (ctx.mounted) Navigator.pop(ctx);
+                          await finance.deleteTransaction(tx.id);
+                        }
+                      },
+                      icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                      label: const Text('Hapus', style: TextStyle(fontWeight: FontWeight.w600)),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppTheme.expenseRed,
+                        side: const BorderSide(color: AppTheme.expenseRed),
+                        minimumSize: const Size(0, 50),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 2,
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.textPrimary,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(0, 50),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                      child: const Text('Tutup', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

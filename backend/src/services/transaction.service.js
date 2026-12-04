@@ -2,7 +2,7 @@ import { db } from '../config/database.js';
 import { WalletService } from './wallet.service.js';
 
 export const TransactionService = {
-  async recordIncome(userId, walletId, categoryId, amount, date, notes = '', isFamily = false, familyId = null, idempotencyKey = null, companyId = null, isCompany = false) {
+  async recordIncome(userId, walletId, categoryId, amount, date, notes = '', isFamily = false, familyId = null, idempotencyKey = null, companyId = null, isCompany = false, receiptUrl = null) {
     const numAmount = Number(amount);
     if (!Number.isFinite(numAmount) || numAmount <= 0) throw new Error('Amount must be greater than 0');
     const wallet = await WalletService.getWalletById(walletId);
@@ -48,8 +48,8 @@ export const TransactionService = {
 
       const scope = isCompany ? 'company' : (isFamily ? 'family' : 'personal');
       const insertRes = await trx.query(
-        'INSERT INTO transactions (user_id, family_id, company_id, wallet_id, category_id, type, amount, transaction_date, notes, destination_wallet_id, destination_saving_id, debt_id, scope, idempotency_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        [userId, isFamily ? familyId : null, isCompany ? companyId : null, walletId, validCategoryId, 'income', numAmount, date, notes, null, null, null, scope, idempotencyKey]
+        'INSERT INTO transactions (user_id, family_id, company_id, wallet_id, category_id, type, amount, transaction_date, notes, receipt_url, destination_wallet_id, destination_saving_id, debt_id, scope, idempotency_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [userId, isFamily ? familyId : null, isCompany ? companyId : null, walletId, validCategoryId, 'income', numAmount, date, notes, receiptUrl || null, null, null, null, scope, idempotencyKey]
       );
 
       const newBalance = Number(wallet.balance) + numAmount;
@@ -62,13 +62,14 @@ export const TransactionService = {
         type: 'income',
         amount: numAmount,
         date,
+        receipt_url: receiptUrl || null,
         new_wallet_balance: newBalance,
         idempotency_key: idempotencyKey
       };
     });
   },
 
-  async recordExpense(userId, walletId, categoryId, amount, date, notes = '', isFamily = false, familyId = null, idempotencyKey = null, companyId = null, isCompany = false) {
+  async recordExpense(userId, walletId, categoryId, amount, date, notes = '', isFamily = false, familyId = null, idempotencyKey = null, companyId = null, isCompany = false, receiptUrl = null) {
     const numAmount = Number(amount);
     if (!Number.isFinite(numAmount) || numAmount <= 0) throw new Error('Amount must be greater than 0');
     const wallet = await WalletService.getWalletById(walletId);
@@ -77,12 +78,11 @@ export const TransactionService = {
     const isOwner = wallet.user_id === userId;
     const isFamilyWallet = isFamily && familyId && wallet.family_id === familyId && wallet.scope === 'family';
     const isCompanyWallet = isCompany && companyId && wallet.company_id === companyId && wallet.scope === 'company';
+    if (isCompany && !isCompanyWallet) {
+      throw new Error('Akses ditolak: Pengeluaran perusahaan wajib menggunakan dompet perusahaan');
+    }
     if (!isOwner && !isFamilyWallet && !isCompanyWallet) {
       throw new Error('Akses ditolak: Dompet bukan milik Anda atau organisasi Anda');
-    }
-
-    if (Number(wallet.balance) < numAmount) {
-      throw new Error('Saldo dompet tidak mencukupi');
     }
 
     if (idempotencyKey) {
@@ -123,8 +123,8 @@ export const TransactionService = {
       }
 
       const insertRes = await trx.query(
-        'INSERT INTO transactions (user_id, family_id, company_id, wallet_id, category_id, type, amount, transaction_date, notes, destination_wallet_id, destination_saving_id, debt_id, scope, idempotency_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        [userId, isFamily ? familyId : null, isCompany ? companyId : null, walletId, validCategoryId, 'expense', numAmount, date, finalNotes, null, null, null, scope, idempotencyKey]
+        'INSERT INTO transactions (user_id, family_id, company_id, wallet_id, category_id, type, amount, transaction_date, notes, receipt_url, destination_wallet_id, destination_saving_id, debt_id, scope, idempotency_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [userId, isFamily ? familyId : null, isCompany ? companyId : null, walletId, validCategoryId, 'expense', numAmount, date, finalNotes, receiptUrl || null, null, null, null, scope, idempotencyKey]
       );
 
       const newBalance = Number(wallet.balance) - numAmount;
@@ -137,6 +137,7 @@ export const TransactionService = {
         type: 'expense',
         amount: numAmount,
         date,
+        receipt_url: receiptUrl || null,
         new_wallet_balance: newBalance,
         idempotency_key: idempotencyKey
       };
@@ -206,8 +207,8 @@ export const TransactionService = {
     const params = [];
 
     if (companyView && companyId) {
-      sql += '((t.company_id = ? AND t.scope = "company") OR t.user_id = ?)';
-      params.push(companyId, userId);
+      sql += 't.company_id = ? AND t.scope = "company"';
+      params.push(companyId);
     } else if (familyView && familyId) {
       const members = await db.query('SELECT id FROM users WHERE family_id = ?', [familyId]);
       const memberIds = (members || []).map(m => Number(m.id)).filter(Boolean);
@@ -216,7 +217,7 @@ export const TransactionService = {
       sql += `((t.family_id = ? AND t.scope = ?) OR (t.user_id IN (${placeholders}) AND (t.scope IS NULL OR t.scope != ?)))`;
       params.push(familyId, 'family', ...memberIds, 'company');
     } else {
-      sql += 't.user_id = ?';
+      sql += 't.user_id = ? AND (t.scope IS NULL OR t.scope = "personal")';
       params.push(userId);
     }
 
@@ -262,7 +263,7 @@ export const TransactionService = {
       if (tx.type === 'income') totalIncome += Number(tx.amount);
       if (tx.type === 'expense' || tx.type === 'saving_deposit') totalExpense += Number(tx.amount);
     }
-    const wallets = await db.query('SELECT balance FROM wallets WHERE user_id = ?', [targetUserId]);
+    const wallets = await db.query('SELECT balance FROM wallets WHERE user_id = ? AND (scope IS NULL OR scope != ?)', [targetUserId, 'company']);
     const totalBalance = (wallets || []).reduce((sum, w) => sum + Number(w.balance || 0), 0);
 
     return {
@@ -358,5 +359,61 @@ export const TransactionService = {
       },
       entries
     };
+  },
+
+  async deleteTransaction(userId, transactionId, companyId = null) {
+    return await db.transaction(async (trx) => {
+      const rows = await trx.query('SELECT * FROM transactions WHERE id = ?', [transactionId]);
+      if (!rows || rows.length === 0) {
+        throw new Error('Transaksi tidak ditemukan');
+      }
+      const tx = rows[0];
+
+      const isOwner = Number(tx.user_id) === Number(userId);
+      const isCompanyMember = tx.scope === 'company' && companyId && Number(tx.company_id) === Number(companyId);
+      if (!isOwner && !isCompanyMember) {
+        throw new Error('Akses ditolak untuk menghapus transaksi ini');
+      }
+
+      const amount = Number(tx.amount) || 0;
+      const wallets = await trx.query('SELECT * FROM wallets WHERE id = ?', [tx.wallet_id]);
+      if (wallets && wallets.length > 0) {
+        const wallet = wallets[0];
+        let delta = 0;
+        if (tx.type === 'income' || tx.type === 'saving_withdrawal') {
+          delta = -amount;
+        } else if (tx.type === 'expense' || tx.type === 'debt_payment' || tx.type === 'saving_deposit') {
+          delta = amount;
+        }
+        if (delta !== 0) {
+          await trx.query('UPDATE wallets SET balance = ? WHERE id = ?', [Number(wallet.balance) + delta, wallet.id]);
+        }
+      }
+
+      if (tx.project_id) {
+        const projects = await trx.query('SELECT * FROM projects WHERE id = ?', [tx.project_id]);
+        if (projects && projects.length > 0) {
+          const p = projects[0];
+          if (tx.type === 'income') {
+            await trx.query('UPDATE projects SET current_income = ? WHERE id = ?', [Math.max(0, Number(p.current_income) - amount), p.id]);
+          } else if (tx.type === 'expense') {
+            await trx.query('UPDATE projects SET current_expense = ? WHERE id = ?', [Math.max(0, Number(p.current_expense) - amount), p.id]);
+          }
+        }
+      }
+
+      if (tx.debt_id && tx.type === 'debt_payment') {
+        const debts = await trx.query('SELECT * FROM debts WHERE id = ?', [tx.debt_id]);
+        if (debts && debts.length > 0) {
+          const d = debts[0];
+          const restored = Math.min(Number(d.total_amount), Number(d.remaining_amount) + amount);
+          const status = restored >= Number(d.total_amount) ? 'unpaid' : 'partially_paid';
+          await trx.query('UPDATE debts SET remaining_amount = ?, status = ? WHERE id = ?', [restored, status, d.id]);
+        }
+      }
+
+      await trx.query('DELETE FROM transactions WHERE id = ?', [transactionId]);
+      return { success: true, id: Number(transactionId), receipt_url: tx.receipt_url || null };
+    });
   }
 };

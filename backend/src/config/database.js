@@ -358,10 +358,22 @@ class MockDatabase {
           if (whereClause.includes('family_id = ?') && whereClause.includes('scope = "family"') && whereClause.includes('user_id = ?')) {
             const famId = params[0];
             const usrId = params[1];
-            return rows.filter(r => (String(r.family_id) === String(famId) && r.scope === 'family') || String(r.user_id) === String(usrId));
+            return rows.filter(r => (String(r.family_id) === String(famId) && r.scope === 'family') || (String(r.user_id) === String(usrId) && (!r.scope || r.scope === 'personal')));
+          }
+          if (whereClause.includes('user_id = ?') && whereClause.includes('scope = "personal"')) {
+            const usrId = params[0];
+            return rows.filter(r => String(r.user_id) === String(usrId) && (!r.scope || r.scope === 'personal'));
           }
         }
         if (table === 'transactions') {
+          if ((whereClause.includes('t.company_id = ?') || whereClause.includes('company_id = ?')) && (whereClause.includes('t.scope = "company"') || whereClause.includes('scope = "company"')) && !whereClause.includes('user_id = ?')) {
+            const cmpId = params[0];
+            return rows.filter(r => String(r.company_id) === String(cmpId) && r.scope === 'company');
+          }
+          if (whereClause.includes('t.user_id = ?') && whereClause.includes('t.scope = "personal"')) {
+            const usrId = params[0];
+            return rows.filter(r => String(r.user_id) === String(usrId) && (!r.scope || r.scope === 'personal'));
+          }
           if ((whereClause.includes('t.company_id = ?') || whereClause.includes('company_id = ?')) && (whereClause.includes('t.user_id = ?') || whereClause.includes('user_id = ?'))) {
             const cmpId = params[0];
             const usrId = params[1];
@@ -387,8 +399,11 @@ class MockDatabase {
           }
           if (whereClause.includes('company_id = ?') && whereClause.includes('scope = "company"')) {
             const cmpId = params[0];
-            const usrId = params[1];
-            return rows.filter(r => (String(r.company_id) === String(cmpId) && r.scope === 'company') || (String(r.user_id) === String(usrId) && r.scope === 'company'));
+            return rows.filter(r => String(r.company_id) === String(cmpId) && r.scope === 'company');
+          }
+          if (whereClause.includes('user_id = ?') && whereClause.includes('scope = "personal"')) {
+            const usrId = params[0];
+            return rows.filter(r => String(r.user_id) === String(usrId) && (!r.scope || r.scope === 'personal'));
           }
           if (whereClause.includes('status != "paid"')) {
             rows = rows.filter(r => r.status !== 'paid' && Number(r.remaining_amount) > 0);

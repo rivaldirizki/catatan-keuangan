@@ -9,6 +9,7 @@ import '../../providers/finance_provider.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/constants/api_constants.dart';
 import '../../core/utils/currency_input_formatter.dart';
+import '../../core/utils/receipt_upload_helper.dart';
 import '../../core/utils/wib_date_utils.dart';
 import '../../models/category_model.dart';
 import '../../models/transaction_model.dart';
@@ -64,6 +65,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
         chat.startHeartbeat(auth.currentUser!.id);
       }
       finance.fetchDashboard();
+      finance.startAutoSync();
       chat.refreshAll();
       if (auth.currentUser?.companyId != null) {
         auth.getCurrentCompany();
@@ -129,13 +131,17 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (!mounted) return;
     final chat = context.read<ChatProvider>();
+    final finance = context.read<FinanceProvider>();
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive ||
         state == AppLifecycleState.hidden) {
       chat.isAppInBackground = true;
+      finance.stopAutoSync();
     } else if (state == AppLifecycleState.resumed) {
       chat.isAppInBackground = false;
       chat.refreshAll();
+      finance.startAutoSync();
+      finance.fetchDashboard(silent: true);
     }
   }
 
@@ -181,9 +187,8 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
     String type = 'expense';
     bool isFamily = isFamilyPreselected || finance.isFamilyView;
     bool isCompany = finance.isCompanyView;
-    String fundingSource = isCompany
-        ? (finance.wallets.any((w) => w.scope == 'company') ? 'company' : 'personal')
-        : (isFamily ? 'family' : 'personal');
+    PickedReceipt? pickedReceipt;
+    bool isSubmitting = false;
     int? selectedWalletId = finance.wallets.isNotEmpty ? finance.wallets.first.id : null;
     int? selectedCategoryId = finance.expenseCategories.isNotEmpty
         ? finance.expenseCategories.first.id
@@ -201,12 +206,9 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
               selectedCategoryId = currentCategories.isNotEmpty ? currentCategories.first.id : null;
             }
             final companyWallets = finance.wallets.where((w) => w.scope == 'company').toList();
-            final personalWallets = finance.wallets.where((w) => w.scope != 'company').toList();
             final availableWallets = isCompany
-                ? (fundingSource == 'company'
-                    ? (companyWallets.isNotEmpty ? companyWallets : finance.wallets)
-                    : (personalWallets.isNotEmpty ? personalWallets : finance.wallets))
-                : finance.wallets;
+                ? companyWallets
+                : finance.wallets.where((w) => w.scope != 'company').toList();
             if (availableWallets.isNotEmpty && !availableWallets.any((w) => w.id == selectedWalletId)) {
               selectedWalletId = availableWallets.first.id;
             }
@@ -402,111 +404,24 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                   ),
                   const SizedBox(height: 16),
 
-                  // Funding Source Switcher (for Company Mode)
+                  // Strict Company Kas Info Banner (Personal & Company strictly separated)
                   if (isCompany) ...[
                     Container(
-                      padding: const EdgeInsets.all(2.5),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       margin: const EdgeInsets.only(bottom: 12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF2F2F7),
+                        color: AppTheme.companyTeal.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AppTheme.companyTeal.withValues(alpha: 0.25)),
                       ),
-                      child: Row(
+                      child: const Row(
                         children: [
+                          Icon(Icons.business_center_rounded, size: 16, color: AppTheme.companyTeal),
+                          SizedBox(width: 8),
                           Expanded(
-                            child: GestureDetector(
-                              onTap: () {
-                                HapticFeedback.selectionClick();
-                                setModalState(() {
-                                  fundingSource = 'company';
-                                  if (companyWallets.isNotEmpty) {
-                                    selectedWalletId = companyWallets.first.id;
-                                  }
-                                });
-                              },
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(vertical: 7),
-                                decoration: BoxDecoration(
-                                  color: fundingSource == 'company' ? Colors.white : Colors.transparent,
-                                  borderRadius: BorderRadius.circular(8),
-                                  boxShadow: fundingSource == 'company'
-                                      ? [
-                                          BoxShadow(
-                                            color: Colors.black.withValues(alpha: 0.08),
-                                            blurRadius: 3,
-                                            offset: const Offset(0, 1),
-                                          ),
-                                        ]
-                                      : null,
-                                ),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(
-                                      Icons.business_center_rounded,
-                                      size: 13,
-                                      color: fundingSource == 'company' ? AppTheme.companyTeal : AppTheme.textSecondary,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      'Kas Perusahaan',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: fundingSource == 'company' ? FontWeight.w700 : FontWeight.w500,
-                                        color: fundingSource == 'company' ? AppTheme.companyTeal : AppTheme.textSecondary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                          Expanded(
-                            child: GestureDetector(
-                              onTap: () {
-                                HapticFeedback.selectionClick();
-                                setModalState(() {
-                                  fundingSource = 'personal';
-                                  if (personalWallets.isNotEmpty) {
-                                    selectedWalletId = personalWallets.first.id;
-                                  }
-                                });
-                              },
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(vertical: 7),
-                                decoration: BoxDecoration(
-                                  color: fundingSource == 'personal' ? Colors.white : Colors.transparent,
-                                  borderRadius: BorderRadius.circular(8),
-                                  boxShadow: fundingSource == 'personal'
-                                      ? [
-                                          BoxShadow(
-                                            color: Colors.black.withValues(alpha: 0.08),
-                                            blurRadius: 3,
-                                            offset: const Offset(0, 1),
-                                          ),
-                                        ]
-                                      : null,
-                                ),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(
-                                      Icons.account_balance_wallet_rounded,
-                                      size: 13,
-                                      color: fundingSource == 'personal' ? AppTheme.iosBlue : AppTheme.textSecondary,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      'Talangan Pribadi',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: fundingSource == 'personal' ? FontWeight.w700 : FontWeight.w500,
-                                        color: fundingSource == 'personal' ? AppTheme.iosBlue : AppTheme.textSecondary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
+                            child: Text(
+                              'Kas Umum Perusahaan (terpisah dari saldo pribadi & proyek)',
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.companyTeal),
                             ),
                           ),
                         ],
@@ -520,9 +435,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                         ? selectedWalletId
                         : (availableWallets.isNotEmpty ? availableWallets.first.id : null),
                     decoration: InputDecoration(
-                      labelText: isCompany
-                          ? (fundingSource == 'company' ? 'Pilih Rekening Kas Perusahaan' : 'Pilih Dompet Talangan Pribadi')
-                          : 'Pilih Dompet / Rekening',
+                      labelText: isCompany ? 'Pilih Rekening Kas Perusahaan' : 'Pilih Dompet / Rekening',
                       labelStyle: const TextStyle(fontSize: 13, color: AppTheme.textSecondary),
                       prefixIcon: const Icon(Icons.account_balance_wallet_outlined, size: 20),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
@@ -647,45 +560,137 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                       fillColor: const Color(0xFFF2F2F7),
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 14),
+
+                  // Bukti Foto (Otomatis Terkompresi)
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: Row(
+                      children: [
+                        if (pickedReceipt != null)
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Image.memory(
+                              pickedReceipt!.bytes,
+                              width: 48,
+                              height: 48,
+                              fit: BoxFit.cover,
+                            ),
+                          )
+                        else
+                          Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: const Color(0xFFE2E8F0)),
+                            ),
+                            child: const Icon(Icons.camera_alt_outlined, color: AppTheme.textSecondary, size: 22),
+                          ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                pickedReceipt != null ? 'Bukti Foto Siap (${(pickedReceipt!.bytes.length / 1024).toStringAsFixed(0)} KB)' : 'Bukti Foto / Nota (Opsional)',
+                                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary),
+                              ),
+                              const SizedBox(height: 2),
+                              const Text(
+                                'Otomatis dikompres agar ringan',
+                                style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (pickedReceipt != null)
+                          IconButton(
+                            onPressed: () => setModalState(() => pickedReceipt = null),
+                            icon: const Icon(Icons.close_rounded, color: AppTheme.expenseRed, size: 20),
+                          )
+                        else
+                          TextButton.icon(
+                            onPressed: () async {
+                              final picked = await ReceiptUploadHelper.showPickerSheet(modalCtx);
+                              if (picked != null) {
+                                setModalState(() => pickedReceipt = picked);
+                              }
+                            },
+                            icon: const Icon(Icons.add_a_photo_rounded, size: 16),
+                            label: const Text('Pilih'),
+                          ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 20),
 
                   // Save Button
                   ElevatedButton(
-                    onPressed: () async {
-                      final amount = int.tryParse(amountController.text.replaceAll('.', '').replaceAll(',', '')) ?? 0;
-                      if (amount <= 0 || selectedWalletId == null) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Nominal dan dompet harus diisi dengan benar')),
-                        );
-                        return;
-                      }
+                    onPressed: isSubmitting
+                        ? null
+                        : () async {
+                            final amount = int.tryParse(amountController.text.replaceAll('.', '').replaceAll(',', '')) ?? 0;
+                            if (amount <= 0 || selectedWalletId == null) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('Nominal dan dompet harus diisi dengan benar')),
+                              );
+                              return;
+                            }
 
-                      HapticFeedback.mediumImpact();
-                      Navigator.pop(modalCtx);
-                      final date = WibDateUtils.todayDateString();
+                            setModalState(() => isSubmitting = true);
+                            HapticFeedback.mediumImpact();
 
-                      if (type == 'expense') {
-                        await finance.addExpense(
-                          walletId: selectedWalletId!,
-                          amount: amount,
-                          date: date,
-                          notes: notesController.text,
-                          isFamily: isFamily,
-                          isCompany: isCompany,
-                          categoryId: selectedCategoryId,
-                        );
-                      } else {
-                        await finance.addIncome(
-                          walletId: selectedWalletId!,
-                          amount: amount,
-                          date: date,
-                          notes: notesController.text,
-                          isFamily: isFamily,
-                          isCompany: isCompany,
-                          categoryId: selectedCategoryId,
-                        );
-                      }
-                    },
+                            String? uploadedReceiptUrl;
+                            if (pickedReceipt != null) {
+                              try {
+                                final auth = context.read<AuthProvider>();
+                                uploadedReceiptUrl = await ReceiptUploadHelper.upload(auth, pickedReceipt!);
+                              } catch (e) {
+                                if (modalCtx.mounted) {
+                                  setModalState(() => isSubmitting = false);
+                                  ScaffoldMessenger.of(modalCtx).showSnackBar(
+                                    SnackBar(content: Text('Gagal upload bukti foto: $e')),
+                                  );
+                                }
+                                return;
+                              }
+                            }
+
+                            if (modalCtx.mounted) Navigator.pop(modalCtx);
+                            final date = WibDateUtils.todayDateString();
+
+                            if (type == 'expense') {
+                              await finance.addExpense(
+                                walletId: selectedWalletId!,
+                                amount: amount,
+                                date: date,
+                                notes: notesController.text,
+                                isFamily: isFamily,
+                                isCompany: isCompany,
+                                categoryId: selectedCategoryId,
+                                receiptUrl: uploadedReceiptUrl,
+                              );
+                            } else {
+                              await finance.addIncome(
+                                walletId: selectedWalletId!,
+                                amount: amount,
+                                date: date,
+                                notes: notesController.text,
+                                isFamily: isFamily,
+                                isCompany: isCompany,
+                                categoryId: selectedCategoryId,
+                                receiptUrl: uploadedReceiptUrl,
+                              );
+                            }
+                          },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: type == 'expense' ? AppTheme.expenseRed : AppTheme.incomeGreen,
                       foregroundColor: Colors.white,
@@ -693,10 +698,12 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       elevation: 0,
                     ),
-                    child: Text(
-                      'Simpan ${type == "expense" ? "Pengeluaran" : "Pemasukan"}',
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                    ),
+                    child: isSubmitting
+                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                        : Text(
+                            'Simpan ${type == "expense" ? "Pengeluaran" : "Pemasukan"}',
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                          ),
                   ),
                 ],
               ),
@@ -4459,12 +4466,12 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 20,
+                      fontSize: 19,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.4,
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 4),
 
                   // Invite Code Pill
                   Row(
@@ -4476,9 +4483,9 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                       Text(
                         inviteCode,
                         style: const TextStyle(
-                          fontSize: 14,
+                          fontSize: 13,
                           fontWeight: FontWeight.w800,
-                          letterSpacing: 1.5,
+                          letterSpacing: 1.4,
                           color: Colors.white,
                         ),
                       ),
@@ -4502,27 +4509,174 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 14),
 
-                  // Quick Action Buttons
+                  // Total Saldo Real + Breakdown (Kas Operasional, Margin Proyek, Hutang Modal)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              'Total Saldo Real (Kas + Margin)',
+                              style: TextStyle(fontSize: 11, color: Colors.white70, fontWeight: FontWeight.w600),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.16),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: const Text(
+                                'Auto-Sync',
+                                style: TextStyle(fontSize: 9.5, color: Colors.white, fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            _formatRupiah(finance.companyRealBalance),
+                            style: TextStyle(
+                              color: finance.companyRealBalance < 0 ? const Color(0xFFFCA5A5) : Colors.white,
+                              fontSize: 25,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.5,
+                              fontFeatures: const [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text('Kas Operasional', style: TextStyle(fontSize: 10, color: Colors.white70)),
+                                  const SizedBox(height: 2),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(
+                                      _formatRupiah(finance.companyCashBalance),
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: finance.companyCashBalance < 0 ? const Color(0xFFFCA5A5) : Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text('Margin Proyek', style: TextStyle(fontSize: 10, color: Colors.white70)),
+                                  const SizedBox(height: 2),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(
+                                      '${finance.companyProjectMargin >= 0 ? "+" : ""}${_formatRupiah(finance.companyProjectMargin)}',
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: finance.companyProjectMargin < 0 ? const Color(0xFFFCA5A5) : const Color(0xFF86EFAC),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text('Hutang Modal', style: TextStyle(fontSize: 10, color: Colors.white70)),
+                                  const SizedBox(height: 2),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(
+                                      _formatRupiah(finance.companyTotalDebt),
+                                      style: const TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFFFDE68A),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+
+                  // Quick Action Buttons (>=44px height)
                   Row(
                     children: [
                       Expanded(
                         child: GestureDetector(
-                          onTap: () => _showCreateProjectModal(context),
+                          onTap: () => _showAddTransactionModal(isFamilyPreselected: false),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 9),
+                            constraints: const BoxConstraints(minHeight: 48),
+                            padding: const EdgeInsets.symmetric(vertical: 8),
                             decoration: BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: const Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.add_task_rounded, size: 16, color: Color(0xFF1C1C1E)),
+                                Icon(Icons.account_balance_wallet_rounded, size: 16, color: Color(0xFF1C1C1E)),
                                 SizedBox(height: 3),
                                 Text(
-                                  '+ Proyek Baru',
+                                  'Kas Umum',
                                   style: TextStyle(color: Color(0xFF1C1C1E), fontSize: 10.5, fontWeight: FontWeight.w700),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () => _showCreateProjectModal(context),
+                          child: Container(
+                            constraints: const BoxConstraints(minHeight: 48),
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.add_task_rounded, size: 16, color: Colors.white),
+                                SizedBox(height: 3),
+                                Text(
+                                  '+ Proyek',
+                                  style: TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w600),
                                 ),
                               ],
                             ),
@@ -4534,40 +4688,19 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                         child: GestureDetector(
                           onTap: () => _showRecordProjectCashflowModal(context),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 9),
+                            constraints: const BoxConstraints(minHeight: 48),
+                            padding: const EdgeInsets.symmetric(vertical: 8),
                             decoration: BoxDecoration(
                               color: Colors.white.withValues(alpha: 0.16),
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: const Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Icon(Icons.post_add_rounded, size: 16, color: Colors.white),
                                 SizedBox(height: 3),
                                 Text(
-                                  'Catat Kas Proyek',
-                                  style: TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w600),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () => _copyToClipboard(inviteCode, 'Kode tim $inviteCode disalin!'),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 9),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.16),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: const Column(
-                              children: [
-                                Icon(Icons.person_add_alt_1_rounded, size: 16, color: Colors.white),
-                                SizedBox(height: 3),
-                                Text(
-                                  'Undang Tim',
+                                  'Kas Proyek',
                                   style: TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w600),
                                 ),
                               ],
@@ -6003,14 +6136,15 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
       return;
     }
 
-    final hasCompanyWallets = finance.wallets.any((w) => w.scope == 'company');
-    String fundingSource = hasCompanyWallets ? 'company' : 'personal';
     int selectedProjectId = preselectedProject?.id ?? finance.projects.first.id;
-    int? selectedWalletId = finance.wallets.isNotEmpty ? finance.wallets.first.id : null;
+    int? selectedWalletId = finance.wallets.where((w) => w.scope == 'company').isNotEmpty
+        ? finance.wallets.firstWhere((w) => w.scope == 'company').id
+        : null;
     int? selectedCategoryId = finance.incomeCategories.isNotEmpty ? finance.incomeCategories.first.id : null;
     String selectedType = 'income'; // 'income' or 'expense'
     final amountCtrl = TextEditingController();
     final notesCtrl = TextEditingController();
+    PickedReceipt? pickedReceipt;
     bool isSaving = false;
     String? errorText;
 
@@ -6025,11 +6159,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
           if (selectedCategoryId != null && !currentCategories.any((c) => c.id == selectedCategoryId)) {
             selectedCategoryId = currentCategories.isNotEmpty ? currentCategories.first.id : null;
           }
-          final companyWallets = finance.wallets.where((w) => w.scope == 'company').toList();
-          final personalWallets = finance.wallets.where((w) => w.scope != 'company').toList();
-          final availableWallets = fundingSource == 'company'
-              ? (companyWallets.isNotEmpty ? companyWallets : finance.wallets)
-              : (personalWallets.isNotEmpty ? personalWallets : finance.wallets);
+          final availableWallets = finance.wallets.where((w) => w.scope == 'company').toList();
           if (availableWallets.isNotEmpty && !availableWallets.any((w) => w.id == selectedWalletId)) {
             selectedWalletId = availableWallets.first.id;
           }
@@ -6220,115 +6350,22 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                 ),
                 const SizedBox(height: 10),
 
-                // Funding Source Switcher: Kas Perusahaan vs Talangan Pribadi
-                const Text(
-                  'Sumber Dana Transaksi',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textSecondary),
-                ),
-                const SizedBox(height: 6),
+                // Rekening Kas Perusahaan (strictly isolated from personal)
                 Container(
-                  padding: const EdgeInsets.all(2.5),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF2F2F7),
+                    color: AppTheme.companyTeal.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppTheme.iosDivider, width: 0.8),
+                    border: Border.all(color: AppTheme.companyTeal.withValues(alpha: 0.25)),
                   ),
-                  child: Row(
+                  child: const Row(
                     children: [
+                      Icon(Icons.business_center_rounded, size: 15, color: AppTheme.companyTeal),
+                      SizedBox(width: 8),
                       Expanded(
-                        child: GestureDetector(
-                          onTap: () {
-                            HapticFeedback.selectionClick();
-                            setModalState(() {
-                              fundingSource = 'company';
-                              if (companyWallets.isNotEmpty) {
-                                selectedWalletId = companyWallets.first.id;
-                              }
-                            });
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 7),
-                            decoration: BoxDecoration(
-                              color: fundingSource == 'company' ? Colors.white : Colors.transparent,
-                              borderRadius: BorderRadius.circular(8),
-                              boxShadow: fundingSource == 'company'
-                                  ? [
-                                      BoxShadow(
-                                        color: Colors.black.withValues(alpha: 0.08),
-                                        blurRadius: 3,
-                                        offset: const Offset(0, 1),
-                                      ),
-                                    ]
-                                  : null,
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.business_center_rounded,
-                                  size: 13,
-                                  color: fundingSource == 'company' ? AppTheme.companyTeal : AppTheme.textSecondary,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  'Kas Perusahaan',
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: fundingSource == 'company' ? FontWeight.w700 : FontWeight.w500,
-                                    color: fundingSource == 'company' ? AppTheme.companyTeal : AppTheme.textSecondary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () {
-                            HapticFeedback.selectionClick();
-                            setModalState(() {
-                              fundingSource = 'personal';
-                              if (personalWallets.isNotEmpty) {
-                                selectedWalletId = personalWallets.first.id;
-                              }
-                            });
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 7),
-                            decoration: BoxDecoration(
-                              color: fundingSource == 'personal' ? Colors.white : Colors.transparent,
-                              borderRadius: BorderRadius.circular(8),
-                              boxShadow: fundingSource == 'personal'
-                                  ? [
-                                      BoxShadow(
-                                        color: Colors.black.withValues(alpha: 0.08),
-                                        blurRadius: 3,
-                                        offset: const Offset(0, 1),
-                                      ),
-                                    ]
-                                  : null,
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.account_balance_wallet_rounded,
-                                  size: 13,
-                                  color: fundingSource == 'personal' ? AppTheme.iosBlue : AppTheme.textSecondary,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  'Talangan Pribadi',
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: fundingSource == 'personal' ? FontWeight.w700 : FontWeight.w500,
-                                    color: fundingSource == 'personal' ? AppTheme.iosBlue : AppTheme.textSecondary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                        child: Text(
+                          'Menggunakan Rekening Kas Perusahaan (bisa minus)',
+                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.companyTeal),
                         ),
                       ),
                     ],
@@ -6496,7 +6533,75 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                     ),
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 12),
+
+                // Bukti Foto Proyek (Terkompresi)
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Row(
+                    children: [
+                      if (pickedReceipt != null)
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.memory(
+                            pickedReceipt!.bytes,
+                            width: 44,
+                            height: 44,
+                            fit: BoxFit.cover,
+                          ),
+                        )
+                      else
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                          ),
+                          child: const Icon(Icons.camera_alt_outlined, color: AppTheme.textSecondary, size: 20),
+                        ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              pickedReceipt != null ? 'Bukti Siap (${(pickedReceipt!.bytes.length / 1024).toStringAsFixed(0)} KB)' : 'Bukti Foto Proyek (Opsional)',
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary),
+                            ),
+                            const Text(
+                              'Otomatis dikompres saat disimpan',
+                              style: TextStyle(fontSize: 10.5, color: AppTheme.textSecondary),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (pickedReceipt != null)
+                        IconButton(
+                          onPressed: () => setModalState(() => pickedReceipt = null),
+                          icon: const Icon(Icons.close_rounded, color: AppTheme.expenseRed, size: 20),
+                        )
+                      else
+                        TextButton.icon(
+                          onPressed: () async {
+                            final picked = await ReceiptUploadHelper.showPickerSheet(ctx);
+                            if (picked != null) {
+                              setModalState(() => pickedReceipt = picked);
+                            }
+                          },
+                          icon: const Icon(Icons.add_a_photo_rounded, size: 15),
+                          label: const Text('Pilih'),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 18),
 
                 ElevatedButton(
                   onPressed: isSaving
@@ -6514,6 +6619,22 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                           });
 
                           final messenger = ScaffoldMessenger.of(context);
+                          String? uploadedReceiptUrl;
+                          if (pickedReceipt != null) {
+                            try {
+                              final auth = context.read<AuthProvider>();
+                              uploadedReceiptUrl = await ReceiptUploadHelper.upload(auth, pickedReceipt!);
+                            } catch (e) {
+                              if (mounted) {
+                                setModalState(() {
+                                  isSaving = false;
+                                  errorText = 'Gagal upload bukti foto: $e';
+                                });
+                              }
+                              return;
+                            }
+                          }
+
                           final success = await finance.recordProjectTransaction(
                             projectId: selectedProjectId,
                             walletId: selectedWalletId!,
@@ -6521,6 +6642,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                             type: selectedType,
                             amount: amount,
                             notes: notesCtrl.text.trim().isNotEmpty ? notesCtrl.text.trim() : null,
+                            receiptUrl: uploadedReceiptUrl,
                           );
 
                           if (success && mounted) {

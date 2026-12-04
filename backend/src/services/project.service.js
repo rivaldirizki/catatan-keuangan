@@ -326,7 +326,7 @@ export const ProjectService = {
     };
   },
 
-  async recordTransaction(userId, companyId, projectId, { wallet_id, category_id = null, type, amount, date = null, notes = null }) {
+  async recordTransaction(userId, companyId, projectId, { wallet_id, category_id = null, type, amount, date = null, notes = null, receipt_url = null }) {
     const parsedAmount = Number(amount);
     if (isNaN(parsedAmount) || parsedAmount <= 0) {
       throw new Error('Nominal transaksi harus lebih besar dari 0');
@@ -349,25 +349,19 @@ export const ProjectService = {
       }
       const project = projects[0];
 
-      // 2. Verify wallet & authorization
+      // 2. Verify wallet strictly belongs to this company
       const wallets = await trx.query('SELECT * FROM wallets WHERE id = ?', [wallet_id]);
       if (!wallets || wallets.length === 0) {
         throw new Error('Dompet / Rekening tidak ditemukan');
       }
       const wallet = wallets[0];
       const isCompanyWallet = String(wallet.company_id) === String(companyId) && wallet.scope === 'company';
-      const isPersonalWallet = String(wallet.user_id) === String(userId);
 
-      if (!isCompanyWallet && !isPersonalWallet) {
-        throw new Error('Akses ditolak: Dompet bukan milik pribadi Anda atau kas perusahaan ini');
+      if (!isCompanyWallet) {
+        throw new Error('Akses ditolak: Transaksi proyek wajib menggunakan kas/dompet perusahaan');
       }
 
-      let finalNotes = notes ? notes.trim() : '';
-      if (!isCompanyWallet && type === 'expense') {
-        if (!finalNotes.includes('Talangan Pribadi')) {
-          finalNotes = finalNotes ? `${finalNotes} (Talangan Pribadi)` : 'Talangan Pribadi';
-        }
-      }
+      const finalNotes = notes ? notes.trim() : '';
 
       const walletBalance = Number(wallet.balance) || 0;
       let newWalletBalance = walletBalance;
@@ -378,9 +372,7 @@ export const ProjectService = {
         newWalletBalance += parsedAmount;
         newProjectIncome += parsedAmount;
       } else {
-        if (walletBalance < parsedAmount) {
-          throw new Error('Saldo dompet tidak mencukupi untuk pengeluaran ini');
-        }
+        // Allow negative balance for company & project expenses
         newWalletBalance -= parsedAmount;
         newProjectExpense += parsedAmount;
       }
@@ -406,9 +398,9 @@ export const ProjectService = {
       // Record transaction
       const txInvoice = project.invoice_number || null;
       const insertRes = await trx.query(
-        `INSERT INTO transactions (user_id, company_id, project_id, invoice_number, wallet_id, category_id, type, amount, transaction_date, notes, scope)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [userId, companyId, projectId, txInvoice, wallet_id, validCategoryId, type, parsedAmount, txDate, finalNotes, 'company']
+        `INSERT INTO transactions (user_id, company_id, project_id, invoice_number, wallet_id, category_id, type, amount, transaction_date, notes, receipt_url, scope)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [userId, companyId, projectId, txInvoice, wallet_id, validCategoryId, type, parsedAmount, txDate, finalNotes, receipt_url || null, 'company']
       );
 
       return {
@@ -416,10 +408,11 @@ export const ProjectService = {
         project_id: projectId,
         company_id: companyId,
         wallet_id: wallet_id,
-        funding_source: isCompanyWallet ? 'company' : 'personal',
+        funding_source: 'company',
         type,
         amount: parsedAmount,
         notes: finalNotes,
+        receipt_url: receipt_url || null,
         wallet_balance: newWalletBalance,
         project_income: newProjectIncome,
         project_expense: newProjectExpense

@@ -30,17 +30,20 @@ export const WalletService = {
         await this.createWallet(userId, 'Kas Operasional Perusahaan', 0, 'company', null, companyId);
       }
       return await db.query(
-        'SELECT * FROM wallets WHERE (company_id = ? AND scope = "company") OR user_id = ?',
-        [companyId, userId]
+        'SELECT * FROM wallets WHERE company_id = ? AND scope = "company"',
+        [companyId]
       );
     }
     if (familyView && familyId) {
       return await db.query(
-        'SELECT * FROM wallets WHERE (family_id = ? AND scope = "family") OR user_id = ?',
+        'SELECT * FROM wallets WHERE (family_id = ? AND scope = "family") OR (user_id = ? AND (scope IS NULL OR scope = "personal"))',
         [familyId, userId]
       );
     }
-    return await db.query('SELECT * FROM wallets WHERE user_id = ?', [userId]);
+    return await db.query(
+      'SELECT * FROM wallets WHERE user_id = ? AND (scope IS NULL OR scope = "personal")',
+      [userId]
+    );
   },
 
   async getWalletById(walletId) {

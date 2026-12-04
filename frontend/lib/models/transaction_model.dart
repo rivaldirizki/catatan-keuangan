@@ -14,6 +14,7 @@ class TransactionModel {
   final String transactionDate;
   final String? createdAt;
   final String? notes;
+  final String? receiptUrl;
   final int? destinationWalletId;
   final int? destinationSavingId;
   final int? debtId;
@@ -37,6 +38,7 @@ class TransactionModel {
     required this.transactionDate,
     this.createdAt,
     this.notes,
+    this.receiptUrl,
     this.destinationWalletId,
     this.destinationSavingId,
     this.debtId,
@@ -62,6 +64,7 @@ class TransactionModel {
       transactionDate: WibDateUtils.extractDate(json['transaction_date']),
       createdAt: json['created_at']?.toString(),
       notes: json['notes'] as String?,
+      receiptUrl: json['receipt_url'] as String?,
       destinationWalletId: json['destination_wallet_id'] != null ? json['destination_wallet_id'] as int : null,
       destinationSavingId: json['destination_saving_id'] != null ? json['destination_saving_id'] as int : null,
       debtId: json['debt_id'] != null ? json['debt_id'] as int : null,
@@ -88,6 +91,7 @@ class TransactionModel {
       'transaction_date': transactionDate,
       'created_at': createdAt,
       'notes': notes,
+      'receipt_url': receiptUrl,
       'destination_wallet_id': destinationWalletId,
       'destination_saving_id': destinationSavingId,
       'debt_id': debtId,

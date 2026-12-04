@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../core/network/api_client.dart';
 import '../core/constants/api_constants.dart';
@@ -50,6 +51,14 @@ class FinanceProvider extends ChangeNotifier {
   List<Map<String, dynamic>> _outstandingProjects = [];
   Map<String, dynamic> _capitalSummary = {'total_capital_transferred': 0, 'total_capital_remaining': 0, 'total_capital_repaid': 0};
   List<Map<String, dynamic>> _capitalInvestments = [];
+  Map<String, dynamic> _companySummary = {
+    'cash_balance': 0,
+    'total_project_margin': 0,
+    'real_balance': 0,
+    'total_company_debt': 0,
+  };
+  Timer? _autoSyncTimer;
+  String? _lastSyncVersion;
 
   static final List<CategoryModel> defaultCategories = [
     const CategoryModel(id: 1, name: 'Makanan & Minuman', type: 'expense', color: '#EF4444', icon: 'utensils'),
@@ -87,6 +96,47 @@ class FinanceProvider extends ChangeNotifier {
   bool get isSyncing => _isSyncing;
   int get pendingSyncCount => _pendingSyncCount;
   String get currentUserId => _currentUserId;
+
+  int get companyCashBalance => int.tryParse(_companySummary['cash_balance']?.toString() ?? '0') ?? 0;
+  int get companyProjectMargin => int.tryParse(_companySummary['total_project_margin']?.toString() ?? '0') ?? 0;
+  int get companyRealBalance => int.tryParse(_companySummary['real_balance']?.toString() ?? '0') ?? 0;
+  int get companyTotalDebt => int.tryParse(_companySummary['total_company_debt']?.toString() ?? '0') ?? 0;
+
+  void startAutoSync() {
+    _autoSyncTimer?.cancel();
+    _autoSyncTimer = Timer.periodic(const Duration(seconds: 5), (_) async {
+      await _checkSyncVersion();
+    });
+  }
+
+  void stopAutoSync() {
+    _autoSyncTimer?.cancel();
+    _autoSyncTimer = null;
+  }
+
+  Future<void> _checkSyncVersion() async {
+    if (_isLoading || _isSyncing) return;
+    try {
+      final res = await apiClient.get(ApiConstants.syncVersion);
+      if (res is Map<String, dynamic> && res['version'] != null) {
+        final nextVersion = res['version'].toString();
+        if (_lastSyncVersion != null && _lastSyncVersion != nextVersion) {
+          _lastSyncVersion = nextVersion;
+          await fetchDashboard(silent: true);
+        } else {
+          _lastSyncVersion ??= nextVersion;
+        }
+      }
+    } catch (_) {
+      // Ignore transient network errors during background version poll
+    }
+  }
+
+  @override
+  void dispose() {
+    stopAutoSync();
+    super.dispose();
+  }
 
   List<CategoryModel> get categories => _categories;
   List<CategoryModel> get expenseCategories => _categories.where((c) => c.type == 'expense').toList();
@@ -160,10 +210,12 @@ class FinanceProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> fetchDashboard() async {
-    _isLoading = true;
-    _errorMessage = null;
-    notifyListeners();
+  Future<void> fetchDashboard({bool silent = false}) async {
+    if (!silent) {
+      _isLoading = true;
+      _errorMessage = null;
+      notifyListeners();
+    }
 
     try {
       final queryParams = {
@@ -253,6 +305,12 @@ class FinanceProvider extends ChangeNotifier {
 
       // 7. Projects & Reports if company view
       if (isCompanyView) {
+        try {
+          final compSum = await apiClient.get(ApiConstants.companySummary);
+          if (compSum is Map<String, dynamic>) {
+            _companySummary = compSum;
+          }
+        } catch (_) {}
         await fetchProjectsInternal();
         await fetchCompanyReportsInternal();
       } else {
@@ -260,6 +318,12 @@ class FinanceProvider extends ChangeNotifier {
         _companyCashflowEntries = [];
         _outstandingProjects = [];
         _capitalInvestments = [];
+        _companySummary = {
+          'cash_balance': 0,
+          'total_project_margin': 0,
+          'real_balance': 0,
+          'total_company_debt': 0,
+        };
       }
 
       // Save complete snapshot to local storage
@@ -441,6 +505,7 @@ class FinanceProvider extends ChangeNotifier {
     required String type,
     required int amount,
     String? notes,
+    String? receiptUrl,
   }) async {
     try {
       await apiClient.post(ApiConstants.projectTransaction(projectId), body: {
@@ -449,6 +514,7 @@ class FinanceProvider extends ChangeNotifier {
         'type': type,
         'amount': amount,
         'notes': notes,
+        if (receiptUrl != null) 'receipt_url': receiptUrl,
       });
       await fetchDashboard();
       return true;
@@ -495,6 +561,7 @@ class FinanceProvider extends ChangeNotifier {
     bool isFamily = false,
     bool isCompany = false,
     int? categoryId,
+    String? receiptUrl,
   }) async {
     final idempotencyKey = OfflineSyncService.generateIdempotencyKey();
     final body = {
@@ -506,6 +573,7 @@ class FinanceProvider extends ChangeNotifier {
       'isFamily': isFamily,
       'isCompany': isCompany,
       'scope': isCompany ? 'company' : (isFamily ? 'family' : 'personal'),
+      if (receiptUrl != null) 'receipt_url': receiptUrl,
       'idempotency_key': idempotencyKey,
     };
 
@@ -578,6 +646,7 @@ class FinanceProvider extends ChangeNotifier {
     bool isFamily = false,
     bool isCompany = false,
     int? categoryId,
+    String? receiptUrl,
   }) async {
     final idempotencyKey = OfflineSyncService.generateIdempotencyKey();
     final body = {
@@ -589,6 +658,7 @@ class FinanceProvider extends ChangeNotifier {
       'isFamily': isFamily,
       'isCompany': isCompany,
       'scope': isCompany ? 'company' : (isFamily ? 'family' : 'personal'),
+      if (receiptUrl != null) 'receipt_url': receiptUrl,
       'idempotency_key': idempotencyKey,
     };
 
@@ -741,12 +811,20 @@ class FinanceProvider extends ChangeNotifier {
     String scope = 'personal',
     int installmentsCount = 1,
     String? invoiceDate,
+    int? principalAmount,
+    int interestAmount = 0,
+    int? walletId,
+    String? receiptUrl,
   }) async {
     final idempotencyKey = OfflineSyncService.generateIdempotencyKey();
     final body = {
       'type': type,
       'person_name': personName,
       'amount': amount,
+      if (principalAmount != null) 'principal_amount': principalAmount,
+      'interest_amount': interestAmount,
+      if (walletId != null) 'wallet_id': walletId,
+      if (receiptUrl != null) 'receipt_url': receiptUrl,
       'due_date': dueDate,
       'notes': notes,
       'scope': scope,
@@ -852,13 +930,26 @@ class FinanceProvider extends ChangeNotifier {
     return syncedCount;
   }
 
-  Future<bool> payDebt({required int debtId, required int walletId, required int amount, String notes = ''}) async {
+  Future<bool> payDebt({required int debtId, required int walletId, required int amount, String notes = '', String? receiptUrl}) async {
     try {
       await apiClient.post(ApiConstants.debtPay(debtId), body: {
         'wallet_id': walletId,
         'amount': amount,
         'notes': notes,
+        if (receiptUrl != null) 'receipt_url': receiptUrl,
       });
+      await fetchDashboard();
+      return true;
+    } catch (e) {
+      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> deleteTransaction(int transactionId) async {
+    try {
+      await apiClient.delete(ApiConstants.transactionDelete(transactionId));
       await fetchDashboard();
       return true;
     } catch (e) {

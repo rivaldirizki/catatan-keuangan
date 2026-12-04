@@ -131,7 +131,17 @@ class ApiClient {
   }
 
   dynamic _handleResponse(http.Response response) {
-    final dynamic data = response.body.isNotEmpty ? jsonDecode(response.body) : null;
+    dynamic data;
+    if (response.body.isNotEmpty) {
+      try {
+        data = jsonDecode(response.body);
+      } catch (_) {
+        if (response.statusCode >= 200 && response.statusCode < 300) {
+          return response.body;
+        }
+        throw Exception('Server mengembalikan respons non-JSON (HTTP ${response.statusCode}). Pastikan backend sudah di-update & restart.');
+      }
+    }
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return data;
     } else {

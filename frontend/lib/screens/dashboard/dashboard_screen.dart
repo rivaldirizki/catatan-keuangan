@@ -4408,10 +4408,9 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                   end: Alignment.bottomRight,
                 ),
                 borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: const Color(0xFF38383A), width: 1.0),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.25),
+                    color: modeScheme.heroCardShadow,
                     blurRadius: 18,
                     offset: const Offset(0, 6),
                   ),
@@ -4527,8 +4526,8 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             const Text(
-                              'Saldo Real (Kas + Hutang + Margin)',
-                              style: TextStyle(fontSize: 11, color: Colors.white70, fontWeight: FontWeight.w600),
+                              'Saldo Real Perusahaan',
+                              style: TextStyle(fontSize: 11.5, color: Colors.white70, fontWeight: FontWeight.w600),
                             ),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
@@ -4565,28 +4564,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text('Kas Umum', style: TextStyle(fontSize: 10, color: Colors.white70)),
-                                  const SizedBox(height: 2),
-                                  FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    alignment: Alignment.centerLeft,
-                                    child: Text(
-                                      '${finance.companyGeneralNet >= 0 ? "+" : ""}${_formatRupiah(finance.companyGeneralNet)}',
-                                      style: TextStyle(
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: finance.companyGeneralNet < 0 ? const Color(0xFFFCA5A5) : Colors.white,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text('Hutang - Bayar', style: TextStyle(fontSize: 10, color: Colors.white70)),
+                                  const Text('Hutang - Bayar', style: TextStyle(fontSize: 10.5, color: Colors.white70)),
                                   const SizedBox(height: 2),
                                   FittedBox(
                                     fit: BoxFit.scaleDown,
@@ -4594,7 +4572,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                                     child: Text(
                                       '${finance.companyDebtNet >= 0 ? "+" : ""}${_formatRupiah(finance.companyDebtNet)}',
                                       style: const TextStyle(
-                                        fontSize: 12.5,
+                                        fontSize: 13,
                                         fontWeight: FontWeight.w700,
                                         color: Color(0xFFFDE68A),
                                       ),
@@ -4607,7 +4585,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text('Margin Proyek', style: TextStyle(fontSize: 10, color: Colors.white70)),
+                                  const Text('Margin Proyek', style: TextStyle(fontSize: 10.5, color: Colors.white70)),
                                   const SizedBox(height: 2),
                                   FittedBox(
                                     fit: BoxFit.scaleDown,
@@ -4615,7 +4593,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                                     child: Text(
                                       '${finance.companyProjectMargin >= 0 ? "+" : ""}${_formatRupiah(finance.companyProjectMargin)}',
                                       style: TextStyle(
-                                        fontSize: 12.5,
+                                        fontSize: 13,
                                         fontWeight: FontWeight.w700,
                                         color: finance.companyProjectMargin < 0 ? const Color(0xFFFCA5A5) : const Color(0xFF86EFAC),
                                       ),
@@ -5246,10 +5224,10 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                                 icon: const Icon(Icons.post_add_rounded, size: 14),
                                 label: const Text('Catat Kas', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
                                 style: OutlinedButton.styleFrom(
-                                  foregroundColor: const Color(0xFF1C1C1E),
-                                  side: const BorderSide(color: Color(0xFF1C1C1E), width: 0.8),
-                                  minimumSize: const Size(0, 34),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+                                  foregroundColor: const Color(0xFF0F766E),
+                                  side: const BorderSide(color: Color(0xFF0F766E), width: 0.9),
+                                  minimumSize: const Size(0, 38),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                                 ),
                               ),
                             ),
@@ -5260,11 +5238,11 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                                 icon: const Icon(Icons.receipt_long_rounded, size: 14),
                                 label: const Text('Detail & Mutasi', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFF1C1C1E),
+                                  backgroundColor: const Color(0xFF0F766E),
                                   foregroundColor: Colors.white,
                                   elevation: 0,
-                                  minimumSize: const Size(0, 34),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+                                  minimumSize: const Size(0, 38),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                                 ),
                               ),
                             ),
@@ -5295,10 +5273,10 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF1C1C1E) : Colors.white,
+          color: isSelected ? const Color(0xFF0F766E) : Colors.white,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: isSelected ? const Color(0xFF1C1C1E) : const Color(0xFFE2E8F0),
+            color: isSelected ? const Color(0xFF0F766E) : const Color(0xFFE2E8F0),
           ),
         ),
         child: Row(

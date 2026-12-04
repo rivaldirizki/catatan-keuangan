@@ -218,24 +218,24 @@ class ModeColorScheme {
     );
   }
 
-  // 3. Obsidian Titanium Executive (Company Mode)
+  // 3. Clean Elegant Corporate Teal (Company Mode)
   factory ModeColorScheme.obsidian() {
     return const ModeColorScheme(
-      primary: Color(0xFF1C1C1E),
-      primaryDark: Color(0xFF121214),
-      gradientColors: [Color(0xFF1C1C1E), Color(0xFF2C2C2E)],
-      scaffoldBg: Color(0xFFF1F5F9),
-      appBarBg: Color(0xFFF1F5F9),
+      primary: Color(0xFF0F766E),
+      primaryDark: Color(0xFF115E59),
+      gradientColors: [Color(0xFF0F4C5C), Color(0xFF0D9488)],
+      scaffoldBg: Color(0xFFF8FAFC),
+      appBarBg: Color(0xFFF8FAFC),
       cardBg: Colors.white,
       cardBorder: Color(0xFFE2E8F0),
-      pillBg: Color(0xFFE2E8F0),
-      pillText: Color(0xFF1C1C1E),
-      buttonBg: Color(0xFF1C1C1E),
+      pillBg: Color(0xFFCCFBF1),
+      pillText: Color(0xFF0F766E),
+      buttonBg: Color(0xFF0F766E),
       buttonText: Colors.white,
-      navActive: Color(0xFF1C1C1E),
-      heroCardShadow: Color(0x33000000),
+      navActive: Color(0xFF0F766E),
+      heroCardShadow: Color(0x330F766E),
       heroTextColor: Colors.white,
-      isDarkHero: true,
+      isDarkHero: false,
     );
   }
 }

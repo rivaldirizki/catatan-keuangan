@@ -101,6 +101,8 @@ class FinanceProvider extends ChangeNotifier {
   int get companyProjectMargin => int.tryParse(_companySummary['total_project_margin']?.toString() ?? '0') ?? 0;
   int get companyRealBalance => int.tryParse(_companySummary['real_balance']?.toString() ?? '0') ?? 0;
   int get companyTotalDebt => int.tryParse(_companySummary['total_company_debt']?.toString() ?? '0') ?? 0;
+  int get companyGeneralNet => int.tryParse(_companySummary['general_net']?.toString() ?? '0') ?? 0;
+  int get companyDebtNet => int.tryParse(_companySummary['debt_net']?.toString() ?? '0') ?? 0;
 
   void startAutoSync() {
     _autoSyncTimer?.cancel();
@@ -950,6 +952,42 @@ class FinanceProvider extends ChangeNotifier {
   Future<bool> deleteTransaction(int transactionId) async {
     try {
       await apiClient.delete(ApiConstants.transactionDelete(transactionId));
+      await fetchDashboard();
+      return true;
+    } catch (e) {
+      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> updateTransaction(int transactionId, Map<String, dynamic> body) async {
+    try {
+      await apiClient.put(ApiConstants.transactionUpdate(transactionId), body: body);
+      await fetchDashboard();
+      return true;
+    } catch (e) {
+      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> updateDebt(int debtId, Map<String, dynamic> body) async {
+    try {
+      await apiClient.put(ApiConstants.debtUpdate(debtId), body: body);
+      await fetchDashboard();
+      return true;
+    } catch (e) {
+      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> deleteDebt(int debtId) async {
+    try {
+      await apiClient.delete(ApiConstants.debtDelete(debtId));
       await fetchDashboard();
       return true;
     } catch (e) {

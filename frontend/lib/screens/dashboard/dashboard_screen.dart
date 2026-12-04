@@ -180,11 +180,11 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
   }
 
   // ======================= MODAL TRANSAKSI =======================
-  void _showAddTransactionModal({bool isFamilyPreselected = false}) {
+  void _showAddTransactionModal({bool isFamilyPreselected = false, String initialType = 'expense'}) {
     final finance = context.read<FinanceProvider>();
     final amountController = TextEditingController();
     final notesController = TextEditingController();
-    String type = 'expense';
+    String type = initialType;
     bool isFamily = isFamilyPreselected || finance.isFamilyView;
     bool isCompany = finance.isCompanyView;
     PickedReceipt? pickedReceipt;
@@ -4527,7 +4527,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             const Text(
-                              'Total Saldo Real (Kas + Margin)',
+                              'Saldo Real (Kas + Hutang + Margin)',
                               style: TextStyle(fontSize: 11, color: Colors.white70, fontWeight: FontWeight.w600),
                             ),
                             Container(
@@ -4565,17 +4565,38 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text('Kas Operasional', style: TextStyle(fontSize: 10, color: Colors.white70)),
+                                  const Text('Kas Umum', style: TextStyle(fontSize: 10, color: Colors.white70)),
                                   const SizedBox(height: 2),
                                   FittedBox(
                                     fit: BoxFit.scaleDown,
                                     alignment: Alignment.centerLeft,
                                     child: Text(
-                                      _formatRupiah(finance.companyCashBalance),
+                                      '${finance.companyGeneralNet >= 0 ? "+" : ""}${_formatRupiah(finance.companyGeneralNet)}',
                                       style: TextStyle(
                                         fontSize: 12.5,
                                         fontWeight: FontWeight.w700,
-                                        color: finance.companyCashBalance < 0 ? const Color(0xFFFCA5A5) : Colors.white,
+                                        color: finance.companyGeneralNet < 0 ? const Color(0xFFFCA5A5) : Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text('Hutang - Bayar', style: TextStyle(fontSize: 10, color: Colors.white70)),
+                                  const SizedBox(height: 2),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(
+                                      '${finance.companyDebtNet >= 0 ? "+" : ""}${_formatRupiah(finance.companyDebtNet)}',
+                                      style: const TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFFFDE68A),
                                       ),
                                     ),
                                   ),
@@ -4603,27 +4624,6 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                                 ],
                               ),
                             ),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text('Hutang Modal', style: TextStyle(fontSize: 10, color: Colors.white70)),
-                                  const SizedBox(height: 2),
-                                  FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    alignment: Alignment.centerLeft,
-                                    child: Text(
-                                      _formatRupiah(finance.companyTotalDebt),
-                                      style: const TextStyle(
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: Color(0xFFFDE68A),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
                           ],
                         ),
                       ],
@@ -4636,7 +4636,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                     children: [
                       Expanded(
                         child: GestureDetector(
-                          onTap: () => _showAddTransactionModal(isFamilyPreselected: false),
+                          onTap: () => _showAddTransactionModal(isFamilyPreselected: false, initialType: 'income'),
                           child: Container(
                             constraints: const BoxConstraints(minHeight: 48),
                             padding: const EdgeInsets.symmetric(vertical: 8),
@@ -4647,18 +4647,43 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                             child: const Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.account_balance_wallet_rounded, size: 16, color: Color(0xFF1C1C1E)),
+                                Icon(Icons.south_west_rounded, size: 15, color: AppTheme.incomeGreen),
                                 SizedBox(height: 3),
                                 Text(
-                                  'Kas Umum',
-                                  style: TextStyle(color: Color(0xFF1C1C1E), fontSize: 10.5, fontWeight: FontWeight.w700),
+                                  '+ Masuk Umum',
+                                  style: TextStyle(color: Color(0xFF1C1C1E), fontSize: 10, fontWeight: FontWeight.w700),
                                 ),
                               ],
                             ),
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () => _showAddTransactionModal(isFamilyPreselected: false, initialType: 'expense'),
+                          child: Container(
+                            constraints: const BoxConstraints(minHeight: 48),
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.north_east_rounded, size: 15, color: AppTheme.expenseRed),
+                                SizedBox(height: 3),
+                                Text(
+                                  '- Keluar Umum',
+                                  style: TextStyle(color: Color(0xFF1C1C1E), fontSize: 10, fontWeight: FontWeight.w700),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
                       Expanded(
                         child: GestureDetector(
                           onTap: () => _showCreateProjectModal(context),
@@ -4672,18 +4697,18 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                             child: const Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.add_task_rounded, size: 16, color: Colors.white),
+                                Icon(Icons.add_task_rounded, size: 15, color: Colors.white),
                                 SizedBox(height: 3),
                                 Text(
                                   '+ Proyek',
-                                  style: TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w600),
+                                  style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w600),
                                 ),
                               ],
                             ),
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 6),
                       Expanded(
                         child: GestureDetector(
                           onTap: () => _showRecordProjectCashflowModal(context),
@@ -4697,11 +4722,11 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                             child: const Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.post_add_rounded, size: 16, color: Colors.white),
+                                Icon(Icons.post_add_rounded, size: 15, color: Colors.white),
                                 SizedBox(height: 3),
                                 Text(
                                   'Kas Proyek',
-                                  style: TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w600),
+                                  style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w600),
                                 ),
                               ],
                             ),

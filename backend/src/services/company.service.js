@@ -66,17 +66,39 @@ export const CompanyService = {
   },
 
   async getCompanySummary(companyId) {
-    const wallets = await db.query(
-      'SELECT COALESCE(SUM(balance), 0) AS cash_balance FROM wallets WHERE company_id = ? AND scope = "company"',
+    // Calculate company real balance dynamically from all company cashflow mutations
+    // (never rely solely on static wallets.balance)
+    const txRows = await db.query(
+      'SELECT type, amount, project_id, debt_id FROM transactions WHERE company_id = ? AND scope = "company"',
       [companyId]
     );
-    const cashBalance = Number(wallets?.[0]?.cash_balance || 0);
 
-    const projects = await db.query(
-      'SELECT COALESCE(SUM(current_income - current_expense), 0) AS total_project_margin FROM projects WHERE company_id = ?',
-      [companyId]
-    );
-    const totalProjectMargin = Number(projects?.[0]?.total_project_margin || 0);
+    let generalIncome = 0;
+    let generalExpense = 0;
+    let debtInflow = 0;
+    let debtPayment = 0;
+    let projectIncome = 0;
+    let projectExpense = 0;
+
+    for (const tx of (txRows || [])) {
+      const amt = Number(tx.amount) || 0;
+      if (tx.project_id) {
+        if (tx.type === 'income') projectIncome += amt;
+        else if (tx.type === 'expense') projectExpense += amt;
+      } else if (tx.debt_id) {
+        if (tx.type === 'income') debtInflow += amt;
+        else if (tx.type === 'debt_payment') debtPayment += amt;
+      } else {
+        if (tx.type === 'income') generalIncome += amt;
+        else if (tx.type === 'expense') generalExpense += amt;
+        else if (tx.type === 'debt_payment') debtPayment += amt;
+      }
+    }
+
+    const generalNet = generalIncome - generalExpense;
+    const debtNet = debtInflow - debtPayment;
+    const totalProjectMargin = projectIncome - projectExpense;
+    const realBalance = generalNet + debtNet + totalProjectMargin;
 
     const debts = await db.query(
       'SELECT COALESCE(SUM(remaining_amount), 0) AS total_company_debt FROM debts WHERE company_id = ? AND scope = "company" AND status != "paid" AND type = "payable"',
@@ -85,9 +107,15 @@ export const CompanyService = {
     const totalCompanyDebt = Number(debts?.[0]?.total_company_debt || 0);
 
     return {
-      cash_balance: cashBalance,
+      general_income: generalIncome,
+      general_expense: generalExpense,
+      general_net: generalNet,
+      debt_inflow: debtInflow,
+      debt_payment: debtPayment,
+      debt_net: debtNet,
       total_project_margin: totalProjectMargin,
-      real_balance: cashBalance + totalProjectMargin,
+      cash_balance: realBalance,
+      real_balance: realBalance,
       total_company_debt: totalCompanyDebt
     };
   }

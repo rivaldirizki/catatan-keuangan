@@ -3,9 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/currency_input_formatter.dart';
 import '../../core/utils/receipt_upload_helper.dart';
 import '../../core/utils/wib_date_utils.dart';
 import '../../models/transaction_model.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/finance_provider.dart';
 import '../../widgets/family_switcher.dart';
 
@@ -361,9 +363,25 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 8),
                   Expanded(
-                    flex: 2,
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        _showEditTransactionModal(context, tx, finance);
+                      },
+                      icon: const Icon(Icons.edit_outlined, size: 18),
+                      label: const Text('Edit', style: TextStyle(fontWeight: FontWeight.w600)),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppTheme.companyTeal,
+                        side: const BorderSide(color: AppTheme.companyTeal),
+                        minimumSize: const Size(0, 50),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
                     child: ElevatedButton(
                       onPressed: () => Navigator.pop(ctx),
                       style: ElevatedButton.styleFrom(
@@ -372,7 +390,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         minimumSize: const Size(0, 50),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       ),
-                      child: const Text('Tutup', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                      child: const Text('Tutup', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
                     ),
                   ),
                 ],
@@ -381,6 +399,294 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ),
         );
       },
+    );
+  }
+
+  void _showEditTransactionModal(BuildContext context, TransactionModel tx, FinanceProvider finance) {
+    final formattedInit = NumberFormat.decimalPattern('id_ID').format(tx.amount);
+    final amountCtrl = TextEditingController(text: formattedInit);
+    final notesCtrl = TextEditingController(text: tx.notes ?? '');
+    String type = (tx.type == 'income' || tx.type == 'expense') ? tx.type : 'expense';
+    final canChangeType = tx.type == 'income' || tx.type == 'expense';
+    int? selectedCategoryId = tx.categoryId;
+    int? selectedProjectId = tx.projectId;
+    String selectedDate = tx.transactionDate;
+    String? existingReceiptUrl = tx.receiptUrl;
+    PickedReceipt? newReceipt;
+    bool isSaving = false;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (modalCtx) => StatefulBuilder(
+        builder: (modalCtx, setModalState) {
+          final cats = type == 'income' ? finance.incomeCategories : finance.expenseCategories;
+          if (selectedCategoryId != null && !cats.any((c) => c.id == selectedCategoryId)) {
+            selectedCategoryId = cats.isNotEmpty ? cats.first.id : null;
+          }
+
+          return Container(
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            ),
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.of(modalCtx).viewInsets.bottom + 24,
+              left: 20,
+              right: 20,
+              top: 14,
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 5,
+                      margin: const EdgeInsets.only(bottom: 16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFD1D1D6),
+                        borderRadius: BorderRadius.circular(2.5),
+                      ),
+                    ),
+                  ),
+                  const Text(
+                    'Edit Transaksi',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
+                  ),
+                  const SizedBox(height: 12),
+
+                  if (canChangeType) ...[
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ChoiceChip(
+                            label: const Center(child: Text('Pengeluaran')),
+                            selected: type == 'expense',
+                            onSelected: (_) => setModalState(() => type = 'expense'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: ChoiceChip(
+                            label: const Center(child: Text('Pemasukan')),
+                            selected: type == 'income',
+                            onSelected: (_) => setModalState(() => type = 'income'),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+
+                  TextField(
+                    controller: amountCtrl,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [ThousandsSeparatorInputFormatter()],
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                    decoration: InputDecoration(
+                      labelText: 'Nominal',
+                      prefixText: 'Rp ',
+                      filled: true,
+                      fillColor: const Color(0xFFF2F2F7),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+
+                  InkWell(
+                    onTap: () async {
+                      final initDt = DateTime.tryParse(selectedDate) ?? DateTime.now();
+                      final picked = await showDatePicker(
+                        context: modalCtx,
+                        initialDate: initDt,
+                        firstDate: DateTime(2020),
+                        lastDate: DateTime(2035),
+                      );
+                      if (picked != null) {
+                        setModalState(() => selectedDate = picked.toIso8601String().split('T')[0]);
+                      }
+                    },
+                    child: InputDecorator(
+                      decoration: InputDecoration(
+                        labelText: 'Tanggal Transaksi',
+                        filled: true,
+                        fillColor: const Color(0xFFF2F2F7),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                        prefixIcon: const Icon(Icons.calendar_today_rounded, size: 18),
+                      ),
+                      child: Text(selectedDate, style: const TextStyle(fontWeight: FontWeight.w600)),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+
+                  if (cats.isNotEmpty) ...[
+                    DropdownButtonFormField<int?>(
+                      initialValue: selectedCategoryId,
+                      decoration: InputDecoration(
+                        labelText: 'Kategori',
+                        filled: true,
+                        fillColor: const Color(0xFFF2F2F7),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                      ),
+                      items: cats.map((c) => DropdownMenuItem<int?>(value: c.id, child: Text(c.name))).toList(),
+                      onChanged: (v) => setModalState(() => selectedCategoryId = v),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+
+                  if (tx.scope == 'company' && finance.projects.isNotEmpty && canChangeType) ...[
+                    DropdownButtonFormField<int?>(
+                      initialValue: selectedProjectId,
+                      decoration: InputDecoration(
+                        labelText: 'Proyek (Opsional)',
+                        filled: true,
+                        fillColor: const Color(0xFFF2F2F7),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                      ),
+                      items: [
+                        const DropdownMenuItem<int?>(value: null, child: Text('Operasional Umum (Non-Proyek)')),
+                        ...finance.projects.map((p) => DropdownMenuItem<int?>(value: p.id, child: Text(p.name))),
+                      ],
+                      onChanged: (v) => setModalState(() => selectedProjectId = v),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+
+                  TextField(
+                    controller: notesCtrl,
+                    decoration: InputDecoration(
+                      labelText: 'Catatan',
+                      filled: true,
+                      fillColor: const Color(0xFFF2F2F7),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: Row(
+                      children: [
+                        if (newReceipt != null)
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Image.memory(newReceipt!.bytes, width: 44, height: 44, fit: BoxFit.cover),
+                          )
+                        else if (existingReceiptUrl != null && existingReceiptUrl!.isNotEmpty)
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Image.network(
+                              ReceiptUploadHelper.fullReceiptUrl(existingReceiptUrl!),
+                              width: 44,
+                              height: 44,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => const Icon(Icons.image_outlined, size: 28),
+                            ),
+                          )
+                        else
+                          const Icon(Icons.camera_alt_outlined, color: AppTheme.textSecondary, size: 28),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            newReceipt != null
+                                ? 'Foto baru (${(newReceipt!.bytes.length / 1024).toStringAsFixed(0)} KB)'
+                                : (existingReceiptUrl != null && existingReceiptUrl!.isNotEmpty ? 'Bukti foto tersimpan' : 'Belum ada bukti foto'),
+                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                        if (newReceipt != null || (existingReceiptUrl != null && existingReceiptUrl!.isNotEmpty))
+                          IconButton(
+                            onPressed: () => setModalState(() {
+                              newReceipt = null;
+                              existingReceiptUrl = null;
+                            }),
+                            icon: const Icon(Icons.delete_outline, color: AppTheme.expenseRed, size: 20),
+                          ),
+                        TextButton(
+                          onPressed: () async {
+                            final picked = await ReceiptUploadHelper.showPickerSheet(modalCtx);
+                            if (picked != null) {
+                              setModalState(() => newReceipt = picked);
+                            }
+                          },
+                          child: const Text('Ganti'),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+
+                  ElevatedButton(
+                    onPressed: isSaving
+                        ? null
+                        : () async {
+                            final amount = int.tryParse(amountCtrl.text.replaceAll('.', '').replaceAll(',', '')) ?? 0;
+                            if (amount <= 0) {
+                              ScaffoldMessenger.of(modalCtx).showSnackBar(
+                                const SnackBar(content: Text('Nominal harus lebih dari 0')),
+                              );
+                              return;
+                            }
+
+                            setModalState(() => isSaving = true);
+                            String? finalReceiptUrl = existingReceiptUrl;
+                            if (newReceipt != null) {
+                              try {
+                                final auth = context.read<AuthProvider>();
+                                finalReceiptUrl = await ReceiptUploadHelper.upload(auth, newReceipt!);
+                              } catch (e) {
+                                if (modalCtx.mounted) {
+                                  setModalState(() => isSaving = false);
+                                  ScaffoldMessenger.of(modalCtx).showSnackBar(
+                                    SnackBar(content: Text('Gagal upload foto: $e')),
+                                  );
+                                }
+                                return;
+                              }
+                            }
+
+                            final ok = await finance.updateTransaction(tx.id, {
+                              'amount': amount,
+                              if (canChangeType) 'type': type,
+                              'transaction_date': selectedDate,
+                              'notes': notesCtrl.text.trim(),
+                              'category_id': selectedCategoryId,
+                              if (tx.scope == 'company' && canChangeType) 'project_id': selectedProjectId,
+                              'receipt_url': finalReceiptUrl,
+                            });
+
+                            if (modalCtx.mounted) Navigator.pop(modalCtx);
+                            if (!ok && context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(finance.errorMessage ?? 'Gagal mengupdate transaksi')),
+                              );
+                            }
+                          },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.companyTeal,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(double.infinity, 50),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
+                    child: isSaving
+                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                        : const Text('Simpan Perubahan', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 

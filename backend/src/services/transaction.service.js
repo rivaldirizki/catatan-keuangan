@@ -415,5 +415,132 @@ export const TransactionService = {
       await trx.query('DELETE FROM transactions WHERE id = ?', [transactionId]);
       return { success: true, id: Number(transactionId), receipt_url: tx.receipt_url || null };
     });
+  },
+
+  async updateTransaction(userId, transactionId, data = {}, companyId = null) {
+    return await db.transaction(async (trx) => {
+      const rows = await trx.query('SELECT * FROM transactions WHERE id = ?', [transactionId]);
+      if (!rows || rows.length === 0) {
+        throw new Error('Transaksi tidak ditemukan');
+      }
+      const tx = rows[0];
+
+      const isOwner = Number(tx.user_id) === Number(userId);
+      const isCompanyMember = tx.scope === 'company' && companyId && Number(tx.company_id) === Number(companyId);
+      if (!isOwner && !isCompanyMember) {
+        throw new Error('Akses ditolak untuk mengedit transaksi ini');
+      }
+
+      const oldAmount = Number(tx.amount) || 0;
+      const newAmount = data.amount !== undefined ? Number(data.amount) : oldAmount;
+      if (!Number.isFinite(newAmount) || newAmount <= 0) {
+        throw new Error('Nominal transaksi harus lebih besar dari 0');
+      }
+
+      const newType = data.type && ['income', 'expense'].includes(data.type) && ['income', 'expense'].includes(tx.type)
+        ? data.type
+        : tx.type;
+      const newDate = data.transaction_date || data.date || tx.transaction_date;
+      const newNotes = data.notes !== undefined ? String(data.notes).trim() : (tx.notes || '');
+      const newCategoryId = data.category_id !== undefined
+        ? (data.category_id ? Number(data.category_id) : null)
+        : tx.category_id;
+      const newWalletId = data.wallet_id !== undefined ? Number(data.wallet_id) : Number(tx.wallet_id);
+      const newProjectId = data.project_id !== undefined
+        ? (data.project_id ? Number(data.project_id) : null)
+        : tx.project_id;
+      const newReceiptUrl = data.receipt_url !== undefined ? (data.receipt_url || null) : (tx.receipt_url || null);
+      const oldReceiptUrl = tx.receipt_url || null;
+
+      // 1. Rollback old wallet effect
+      const oldWallets = await trx.query('SELECT * FROM wallets WHERE id = ?', [tx.wallet_id]);
+      if (oldWallets && oldWallets.length > 0) {
+        const ow = oldWallets[0];
+        let rollbackDelta = 0;
+        if (tx.type === 'income' || tx.type === 'saving_withdrawal') rollbackDelta = -oldAmount;
+        else if (tx.type === 'expense' || tx.type === 'debt_payment' || tx.type === 'saving_deposit') rollbackDelta = oldAmount;
+        if (rollbackDelta !== 0) {
+          await trx.query('UPDATE wallets SET balance = ? WHERE id = ?', [Number(ow.balance) + rollbackDelta, ow.id]);
+        }
+      }
+
+      // 2. Rollback old project effect
+      if (tx.project_id) {
+        const oldProjects = await trx.query('SELECT * FROM projects WHERE id = ?', [tx.project_id]);
+        if (oldProjects && oldProjects.length > 0) {
+          const op = oldProjects[0];
+          if (tx.type === 'income') {
+            await trx.query('UPDATE projects SET current_income = ? WHERE id = ?', [Math.max(0, Number(op.current_income) - oldAmount), op.id]);
+          } else if (tx.type === 'expense') {
+            await trx.query('UPDATE projects SET current_expense = ? WHERE id = ?', [Math.max(0, Number(op.current_expense) - oldAmount), op.id]);
+          }
+        }
+      }
+
+      // 3. Rollback old debt payment effect
+      if (tx.debt_id && tx.type === 'debt_payment') {
+        const debts = await trx.query('SELECT * FROM debts WHERE id = ?', [tx.debt_id]);
+        if (debts && debts.length > 0) {
+          const d = debts[0];
+          const restored = Math.min(Number(d.total_amount), Number(d.remaining_amount) + oldAmount);
+          const status = restored >= Number(d.total_amount) ? 'unpaid' : 'partially_paid';
+          await trx.query('UPDATE debts SET remaining_amount = ?, status = ? WHERE id = ?', [restored, status, d.id]);
+        }
+      }
+
+      // 4. Apply new wallet effect
+      const newWallets = await trx.query('SELECT * FROM wallets WHERE id = ?', [newWalletId]);
+      if (!newWallets || newWallets.length === 0) {
+        throw new Error('Dompet tujuan tidak ditemukan');
+      }
+      const nw = newWallets[0];
+      let applyDelta = 0;
+      if (newType === 'income' || newType === 'saving_withdrawal') applyDelta = newAmount;
+      else if (newType === 'expense' || newType === 'debt_payment' || newType === 'saving_deposit') applyDelta = -newAmount;
+      await trx.query('UPDATE wallets SET balance = ? WHERE id = ?', [Number(nw.balance) + applyDelta, nw.id]);
+
+      // 5. Apply new project effect
+      if (newProjectId) {
+        const newProjects = await trx.query('SELECT * FROM projects WHERE id = ?', [newProjectId]);
+        if (newProjects && newProjects.length > 0) {
+          const np = newProjects[0];
+          if (newType === 'income') {
+            await trx.query('UPDATE projects SET current_income = ? WHERE id = ?', [Number(np.current_income) + newAmount, np.id]);
+          } else if (newType === 'expense') {
+            await trx.query('UPDATE projects SET current_expense = ? WHERE id = ?', [Number(np.current_expense) + newAmount, np.id]);
+          }
+        }
+      }
+
+      // 6. Apply new debt payment effect
+      if (tx.debt_id && newType === 'debt_payment') {
+        const debts = await trx.query('SELECT * FROM debts WHERE id = ?', [tx.debt_id]);
+        if (debts && debts.length > 0) {
+          const d = debts[0];
+          const nextRemaining = Math.max(0, Number(d.remaining_amount) - newAmount);
+          const nextStatus = nextRemaining === 0 ? 'paid' : (nextRemaining < Number(d.total_amount) ? 'partially_paid' : 'unpaid');
+          await trx.query('UPDATE debts SET remaining_amount = ?, status = ? WHERE id = ?', [nextRemaining, nextStatus, d.id]);
+        }
+      }
+
+      // 7. Update transaction row
+      await trx.query(
+        'UPDATE transactions SET wallet_id = ?, category_id = ?, project_id = ?, type = ?, amount = ?, transaction_date = ?, notes = ?, receipt_url = ? WHERE id = ?',
+        [newWalletId, newCategoryId, newProjectId, newType, newAmount, newDate, newNotes, newReceiptUrl, transactionId]
+      );
+
+      return {
+        success: true,
+        id: Number(transactionId),
+        wallet_id: newWalletId,
+        project_id: newProjectId,
+        type: newType,
+        amount: newAmount,
+        transaction_date: newDate,
+        notes: newNotes,
+        receipt_url: newReceiptUrl,
+        old_receipt_url: oldReceiptUrl !== newReceiptUrl ? oldReceiptUrl : null
+      };
+    });
   }
 };

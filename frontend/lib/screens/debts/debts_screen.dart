@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
@@ -77,7 +77,7 @@ class _DebtsScreenState extends State<DebtsScreen> {
                               style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
                             ),
                             Text(
-                              'Pihak: ${debt.personName}${debt.installmentsCount > 1 ? " • Cicilan ${debt.installmentsCount}x" : ""}',
+                              'Pihak: ${debt.personName}${debt.installmentsCount > 1 ? " â€¢ Cicilan ${debt.installmentsCount}x" : ""}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary),
@@ -1027,8 +1027,14 @@ class _DebtsScreenState extends State<DebtsScreen> {
                                 ],
                               ),
                             ),
+                            const SizedBox(width: 8),
+                            IconButton(
+                              onPressed: () => _showEditDebtModal(context, debt),
+                              icon: const Icon(Icons.edit_outlined, size: 20, color: AppTheme.companyTeal),
+                              tooltip: 'Edit Hutang/Piutang',
+                            ),
                             if (debt.remainingAmount > 0) ...[
-                              const SizedBox(width: 8),
+                              const SizedBox(width: 4),
                               GestureDetector(
                                 onTap: () {
                                   HapticFeedback.lightImpact();
@@ -1200,6 +1206,209 @@ class _DebtsScreenState extends State<DebtsScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  void _showEditDebtModal(BuildContext context, DebtModel debt) {
+    final finance = context.read<FinanceProvider>();
+    final fmt = NumberFormat.decimalPattern('id_ID');
+    final initPrincipal = debt.principalAmount > 0 ? debt.principalAmount : debt.totalAmount;
+    final personCtrl = TextEditingController(text: debt.personName);
+    final principalCtrl = TextEditingController(text: fmt.format(initPrincipal));
+    final interestCtrl = TextEditingController(text: fmt.format(debt.interestAmount));
+    final notesCtrl = TextEditingController(text: debt.notes ?? '');
+    String dueDateStr = debt.dueDate;
+    bool isSaving = false;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (modalCtx) => StatefulBuilder(
+        builder: (modalCtx, setModalState) {
+          final pAmt = int.tryParse(principalCtrl.text.replaceAll('.', '').replaceAll(',', '')) ?? 0;
+          final iAmt = (debt.scope == 'company' && debt.type == 'payable')
+              ? (int.tryParse(interestCtrl.text.replaceAll('.', '').replaceAll(',', '')) ?? 0)
+              : 0;
+          return Container(
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            ),
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.of(modalCtx).viewInsets.bottom + 24,
+              left: 20,
+              right: 20,
+              top: 14,
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 5,
+                      margin: const EdgeInsets.only(bottom: 16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFD1D1D6),
+                        borderRadius: BorderRadius.circular(2.5),
+                      ),
+                    ),
+                  ),
+                  const Text(
+                    'Edit Catatan Hutang / Piutang',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: personCtrl,
+                    decoration: InputDecoration(
+                      labelText: 'Nama Pihak / Pemberi Modal',
+                      filled: true,
+                      fillColor: const Color(0xFFF2F2F7),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: principalCtrl,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [ThousandsSeparatorInputFormatter()],
+                    onChanged: (_) => setModalState(() {}),
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                    decoration: InputDecoration(
+                      labelText: (debt.scope == 'company' && debt.type == 'payable') ? 'Nominal Pokok' : 'Total Nominal',
+                      prefixText: 'Rp ',
+                      filled: true,
+                      fillColor: const Color(0xFFF2F2F7),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                    ),
+                  ),
+                  if (debt.scope == 'company' && debt.type == 'payable') ...[
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: interestCtrl,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [ThousandsSeparatorInputFormatter()],
+                      onChanged: (_) => setModalState(() {}),
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                      decoration: InputDecoration(
+                        labelText: 'Bunga (Nominal Rp)',
+                        prefixText: 'Rp ',
+                        filled: true,
+                        fillColor: const Color(0xFFF2F2F7),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Total Wajib Kembali: ${_formatRupiah(pAmt + iAmt)}',
+                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppTheme.companyTeal),
+                    ),
+                  ],
+                  const SizedBox(height: 10),
+                  InkWell(
+                    onTap: () async {
+                      final initDt = DateTime.tryParse(dueDateStr) ?? DateTime.now();
+                      final picked = await showDatePicker(
+                        context: modalCtx,
+                        initialDate: initDt,
+                        firstDate: DateTime(2020),
+                        lastDate: DateTime(2035),
+                      );
+                      if (picked != null) {
+                        setModalState(() => dueDateStr = picked.toIso8601String().split('T')[0]);
+                      }
+                    },
+                    child: InputDecorator(
+                      decoration: InputDecoration(
+                        labelText: 'Jatuh Tempo',
+                        filled: true,
+                        fillColor: const Color(0xFFF2F2F7),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                        prefixIcon: const Icon(Icons.calendar_today_rounded, size: 18),
+                      ),
+                      child: Text(dueDateStr, style: const TextStyle(fontWeight: FontWeight.w600)),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: notesCtrl,
+                    decoration: InputDecoration(
+                      labelText: 'Catatan',
+                      filled: true,
+                      fillColor: const Color(0xFFF2F2F7),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: isSaving
+                              ? null
+                              : () async {
+                                  final ok = await finance.deleteDebt(debt.id);
+                                  if (modalCtx.mounted) Navigator.pop(modalCtx);
+                                  if (!ok && context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text(finance.errorMessage ?? 'Gagal menghapus hutang')),
+                                    );
+                                  }
+                                },
+                          icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                          label: const Text('Hapus'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppTheme.expenseRed,
+                            side: const BorderSide(color: AppTheme.expenseRed),
+                            minimumSize: const Size(0, 48),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        flex: 2,
+                        child: ElevatedButton(
+                          onPressed: isSaving
+                              ? null
+                              : () async {
+                                  if (personCtrl.text.trim().isEmpty || pAmt <= 0) return;
+                                  setModalState(() => isSaving = true);
+                                  final ok = await finance.updateDebt(debt.id, {
+                                    'person_name': personCtrl.text.trim(),
+                                    'principal_amount': pAmt,
+                                    'interest_amount': iAmt,
+                                    'due_date': dueDateStr,
+                                    'notes': notesCtrl.text.trim(),
+                                  });
+                                  if (modalCtx.mounted) Navigator.pop(modalCtx);
+                                  if (!ok && context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text(finance.errorMessage ?? 'Gagal mengupdate hutang')),
+                                    );
+                                  }
+                                },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppTheme.companyTeal,
+                            foregroundColor: Colors.white,
+                            minimumSize: const Size(0, 48),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                          child: const Text('Simpan Perubahan', style: TextStyle(fontWeight: FontWeight.w700)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }

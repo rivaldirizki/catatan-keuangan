@@ -42,6 +42,7 @@ class ApiConstants {
   static const String transactionIncome = '/transactions/income';
   static const String transactionExpense = '/transactions/expense';
   static String transactionDelete(int id) => '/transactions/$id';
+  static String transactionUpdate(int id) => '/transactions/$id';
 
   // Categories
   static const String categories = '/categories';
@@ -56,6 +57,8 @@ class ApiConstants {
   static const String debts = '/debts';
   static const String debtReminders = '/debts/reminders';
   static String debtPay(int id) => '/debts/$id/pay';
+  static String debtUpdate(int id) => '/debts/$id';
+  static String debtDelete(int id) => '/debts/$id';
 
   // Chat
   static const String userDeviceToken = '/users/device-token';

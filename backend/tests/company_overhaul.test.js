@@ -88,4 +88,43 @@ describe('Company Overhaul Test Suite', () => {
     assert.equal(payRes.remaining_amount, 8000000);
     assert.equal(payRes.new_wallet_balance, 7000000);
   });
+
+  it('should compute company real balance dynamically and recalculate on transaction/debt edit', async () => {
+    const owner = await AuthService.register('DynOwner', `dyn_${Date.now()}@co.com`, 'secret123');
+    const comp = await CompanyService.createCompany(owner.user.id, 'PT Dinamis Sejahtera');
+    const compWallets = await WalletService.getWallets(owner.user.id, null, false, comp.id, true);
+    const compWallet = compWallets[0];
+
+    // 1. Capital debt: 10M principal + 500k interest
+    const debt = await DebtService.createDebt(
+      owner.user.id, 'payable', 'Investor A', 10500000, '2027-02-01', 'Modal awal', 'company', null, comp.id, 1, null, '2026-12-05', 10000000, 500000, compWallet.id
+    );
+    // 2. General non-project income 2M & expense 500k
+    await TransactionService.recordIncome(owner.user.id, compWallet.id, null, 2000000, '2026-12-05', 'Jasa umum', false, null, null, comp.id, true);
+    const genExp = await TransactionService.recordExpense(owner.user.id, compWallet.id, null, 500000, '2026-12-05', 'Listrik kantor', false, null, null, comp.id, true);
+    // 3. Project income 5M & expense 1.5M -> margin 3.5M
+    const proj = await ProjectService.createProject(comp.id, owner.user.id, { name: 'Web App', target_budget: 5000000 });
+    await ProjectService.recordTransaction(owner.user.id, comp.id, proj.id, { wallet_id: compWallet.id, type: 'income', amount: 5000000 });
+    const projExp = await ProjectService.recordTransaction(owner.user.id, comp.id, proj.id, { wallet_id: compWallet.id, type: 'expense', amount: 1500000 });
+
+    // Real balance = (2M - 500k) + (10M - 0) + (5M - 1.5M) = 1.5M + 10M + 3.5M = 15M
+    let summary = await CompanyService.getCompanySummary(comp.id);
+    assert.equal(summary.general_net, 1500000);
+    assert.equal(summary.debt_net, 10000000);
+    assert.equal(summary.total_project_margin, 3500000);
+    assert.equal(summary.real_balance, 15000000);
+
+    // Edit general expense 500k -> 1M, and project expense 1.5M -> 2M
+    await TransactionService.updateTransaction(owner.user.id, genExp.id, { amount: 1000000 }, comp.id);
+    await TransactionService.updateTransaction(owner.user.id, projExp.id, { amount: 2000000 }, comp.id);
+    // Edit debt principal 10M -> 12M
+    await DebtService.updateDebt(owner.user.id, debt.id, { principal_amount: 12000000, interest_amount: 500000 });
+
+    // New real balance = (2M - 1M) + 12M + (5M - 2M) = 1M + 12M + 3M = 16M
+    summary = await CompanyService.getCompanySummary(comp.id);
+    assert.equal(summary.general_net, 1000000);
+    assert.equal(summary.debt_net, 12000000);
+    assert.equal(summary.total_project_margin, 3000000);
+    assert.equal(summary.real_balance, 16000000);
+  });
 });

@@ -584,6 +584,22 @@ app.delete('/api/v1/transactions/:id', authenticateJWT, async (req, res) => {
   }
 });
 
+app.put('/api/v1/transactions/:id', authenticateJWT, async (req, res) => {
+  try {
+    const user = await AuthService.getUserById(req.user.id);
+    const result = await TransactionService.updateTransaction(user.id, Number(req.params.id), req.body, user.company_id);
+    if (result.old_receipt_url && result.old_receipt_url.startsWith('/uploads/receipts/')) {
+      const filePath = path.join(__dirname, '..', result.old_receipt_url);
+      if (fs.existsSync(filePath)) {
+        fs.unlinkSync(filePath);
+      }
+    }
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
 app.post('/api/v1/transactions/transfer', authenticateJWT, async (req, res) => {
   try {
     const { from_wallet_id, to_wallet_id, amount, date, notes } = req.body;
@@ -712,6 +728,24 @@ app.post('/api/v1/debts/:id/pay', authenticateJWT, async (req, res) => {
     const debtId = req.params.id;
     const { wallet_id, amount, date, notes, receipt_url } = req.body;
     const result = await DebtService.recordPayment(req.user.id, debtId, wallet_id, amount, date, notes, receipt_url || null);
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.put('/api/v1/debts/:id', authenticateJWT, async (req, res) => {
+  try {
+    const result = await DebtService.updateDebt(req.user.id, Number(req.params.id), req.body);
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.delete('/api/v1/debts/:id', authenticateJWT, async (req, res) => {
+  try {
+    const result = await DebtService.deleteDebt(req.user.id, Number(req.params.id));
     res.json(result);
   } catch (err) {
     res.status(400).json({ error: err.message });

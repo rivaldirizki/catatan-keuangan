@@ -348,5 +348,115 @@ export const DebtService = {
       },
       items
     };
+  },
+
+  async updateDebt(userId, debtId, data = {}) {
+    const debt = await this.getDebtById(debtId);
+    if (!debt) throw new Error('Catatan hutang/piutang tidak ditemukan');
+
+    const user = await AuthService.getUserById(userId);
+    const isOwner = debt.user_id === userId;
+    const isFamilyDebt = debt.scope === 'family' && user?.family_id && debt.family_id === user.family_id;
+    const isCompanyDebt = debt.scope === 'company' && user?.company_id && debt.company_id === user.company_id;
+    if (!isOwner && !isFamilyDebt && !isCompanyDebt) {
+      throw new Error('Akses ditolak: Tagihan bukan milik Anda');
+    }
+
+    const oldPrincipal = Number(debt.principal_amount ?? debt.total_amount);
+    const newPrincipal = data.principal_amount !== undefined
+      ? Number(data.principal_amount)
+      : (data.amount !== undefined && data.interest_amount === undefined ? Number(data.amount) : oldPrincipal);
+    const newInterest = data.interest_amount !== undefined
+      ? Math.max(0, Number(data.interest_amount) || 0)
+      : Number(debt.interest_amount ?? 0);
+
+    if (!Number.isFinite(newPrincipal) || newPrincipal <= 0) {
+      throw new Error('Nominal pokok harus lebih besar dari 0');
+    }
+
+    const newTotal = newPrincipal + newInterest;
+    const alreadyPaid = Math.max(0, Number(debt.total_amount) - Number(debt.remaining_amount));
+    const newRemaining = Math.max(0, newTotal - alreadyPaid);
+    const newStatus = newRemaining === 0 ? 'paid' : (alreadyPaid > 0 ? 'partially_paid' : 'unpaid');
+
+    const personName = data.person_name !== undefined ? String(data.person_name).trim() : debt.person_name;
+    const dueDate = data.due_date || debt.due_date;
+    const invoiceDate = data.invoice_date !== undefined ? (data.invoice_date || null) : debt.invoice_date;
+    const installmentsCount = data.installments_count !== undefined
+      ? Math.max(1, Number(data.installments_count) || 1)
+      : debt.installments_count;
+    const notes = data.notes !== undefined ? String(data.notes) : (debt.notes || '');
+
+    return await db.transaction(async (trx) => {
+      await trx.query(
+        'UPDATE debts SET person_name = ?, principal_amount = ?, interest_amount = ?, total_amount = ?, remaining_amount = ?, installments_count = ?, invoice_date = ?, due_date = ?, status = ?, notes = ? WHERE id = ?',
+        [personName, newPrincipal, newInterest, newTotal, newRemaining, installmentsCount, invoiceDate, dueDate, newStatus, notes, debtId]
+      );
+
+      // Update linked company capital inflow transaction if principal changed
+      if (debt.scope === 'company' && debt.type === 'payable') {
+        const txRows = await trx.query(
+          'SELECT * FROM transactions WHERE debt_id = ? AND type = ? ORDER BY id ASC LIMIT 1',
+          [debtId, 'income']
+        );
+        if (txRows && txRows.length > 0) {
+          const inflowTx = txRows[0];
+          const oldTxAmt = Number(inflowTx.amount) || 0;
+          const diff = newPrincipal - oldTxAmt;
+          await trx.query(
+            'UPDATE transactions SET amount = ?, notes = ? WHERE id = ?',
+            [newPrincipal, notes ? `Pencairan Hutang Modal (${personName}): ${notes}` : `Pencairan Hutang Modal dari ${personName}`, inflowTx.id]
+          );
+          if (diff !== 0) {
+            const wRows = await trx.query('SELECT * FROM wallets WHERE id = ?', [inflowTx.wallet_id]);
+            if (wRows && wRows.length > 0) {
+              await trx.query('UPDATE wallets SET balance = ? WHERE id = ?', [Number(wRows[0].balance) + diff, wRows[0].id]);
+            }
+          }
+        }
+      }
+
+      return {
+        id: Number(debtId),
+        person_name: personName,
+        principal_amount: newPrincipal,
+        interest_amount: newInterest,
+        total_amount: newTotal,
+        remaining_amount: newRemaining,
+        installments_count: installmentsCount,
+        invoice_date: invoiceDate,
+        due_date: dueDate,
+        status: newStatus,
+        notes
+      };
+    });
+  },
+
+  async deleteDebt(userId, debtId) {
+    const debt = await this.getDebtById(debtId);
+    if (!debt) throw new Error('Catatan hutang/piutang tidak ditemukan');
+
+    const user = await AuthService.getUserById(userId);
+    const isOwner = debt.user_id === userId;
+    const isFamilyDebt = debt.scope === 'family' && user?.family_id && debt.family_id === user.family_id;
+    const isCompanyDebt = debt.scope === 'company' && user?.company_id && debt.company_id === user.company_id;
+    if (!isOwner && !isFamilyDebt && !isCompanyDebt) {
+      throw new Error('Akses ditolak: Tagihan bukan milik Anda');
+    }
+
+    return await db.transaction(async (trx) => {
+      const txRows = await trx.query('SELECT * FROM transactions WHERE debt_id = ?', [debtId]);
+      for (const tx of (txRows || [])) {
+        const amt = Number(tx.amount) || 0;
+        const wRows = await trx.query('SELECT * FROM wallets WHERE id = ?', [tx.wallet_id]);
+        if (wRows && wRows.length > 0) {
+          const delta = tx.type === 'income' ? -amt : amt;
+          await trx.query('UPDATE wallets SET balance = ? WHERE id = ?', [Number(wRows[0].balance) + delta, wRows[0].id]);
+        }
+      }
+      await trx.query('DELETE FROM transactions WHERE debt_id = ?', [debtId]);
+      await trx.query('DELETE FROM debts WHERE id = ?', [debtId]);
+      return { success: true, id: Number(debtId) };
+    });
   }
 };

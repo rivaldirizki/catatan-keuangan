@@ -4,6 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import multer from 'multer';
 import { fileURLToPath } from 'url';
+import { db } from './config/database.js';
 import { AuthService } from './services/auth.service.js';
 import { FamilyService } from './services/family.service.js';
 import { CompanyService } from './services/company.service.js';

@@ -7093,7 +7093,13 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => _ProjectDetailBottomSheet(project: project),
+      builder: (ctx) => _ProjectDetailBottomSheet(
+        project: project,
+        onEditProject: () {
+          Navigator.pop(ctx);
+          _showProjectFormModal(context, existing: project);
+        },
+      ),
     );
   }
 }
@@ -7101,7 +7107,8 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
 /// Bottom Sheet Detail & Mutasi Kas Proyek
 class _ProjectDetailBottomSheet extends StatefulWidget {
   final ProjectModel project;
-  const _ProjectDetailBottomSheet({required this.project});
+  final VoidCallback? onEditProject;
+  const _ProjectDetailBottomSheet({required this.project, this.onEditProject});
 
   @override
   State<_ProjectDetailBottomSheet> createState() => _ProjectDetailBottomSheetState();
@@ -7183,44 +7190,52 @@ class _ProjectDetailBottomSheetState extends State<_ProjectDetailBottomSheet> {
     final isPositiveProfit = netProfit >= 0;
 
     return Container(
+      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.9),
       decoration: const BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(
-            child: Container(
-              width: 36,
-              height: 4,
-              margin: const EdgeInsets.only(bottom: 18),
-              decoration: BoxDecoration(color: const Color(0xFFD1D1D6), borderRadius: BorderRadius.circular(2.5)),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 18),
+                decoration: BoxDecoration(color: const Color(0xFFD1D1D6), borderRadius: BorderRadius.circular(2.5)),
+              ),
             ),
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppTheme.textPrimary, letterSpacing: -0.3),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppTheme.textPrimary, letterSpacing: -0.3),
+                  ),
                 ),
-              ),
-              GestureDetector(
-                onTap: () => Navigator.pop(context),
-                child: Container(
-                  padding: const EdgeInsets.all(5),
-                  decoration: const BoxDecoration(color: Color(0xFFF2F2F7), shape: BoxShape.circle),
-                  child: const Icon(Icons.close_rounded, size: 16, color: AppTheme.textSecondary),
+                if (widget.onEditProject != null)
+                  IconButton(
+                    onPressed: widget.onEditProject,
+                    icon: const Icon(Icons.edit_outlined, size: 20, color: Color(0xFF0F766E)),
+                    tooltip: 'Edit Proyek',
+                  ),
+                GestureDetector(
+                  onTap: () => Navigator.pop(context),
+                  child: Container(
+                    padding: const EdgeInsets.all(5),
+                    decoration: const BoxDecoration(color: Color(0xFFF2F2F7), shape: BoxShape.circle),
+                    child: const Icon(Icons.close_rounded, size: 16, color: AppTheme.textSecondary),
+                  ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
           if (description?.isNotEmpty == true) ...[
             const SizedBox(height: 4),
             Text(description!, style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary, height: 1.35)),
@@ -7448,6 +7463,52 @@ class _ProjectDetailBottomSheetState extends State<_ProjectDetailBottomSheet> {
                             '${isIncome ? "+" : "-"} ${_formatRupiah(amount)}',
                             style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: color),
                           ),
+                          const SizedBox(width: 4),
+                          if ((tx['receipt_url']?.toString() ?? '').isNotEmpty)
+                            IconButton(
+                              onPressed: () => ReceiptUploadHelper.showReceiptZoomDialog(ctx, tx['receipt_url'].toString()),
+                              icon: const Icon(Icons.photo_outlined, size: 17, color: Color(0xFF0F766E)),
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                              tooltip: 'Lihat Bukti Foto',
+                            ),
+                          IconButton(
+                            onPressed: () => _showEditProjectTxDialog(tx),
+                            icon: const Icon(Icons.edit_outlined, size: 17, color: Color(0xFF0F766E)),
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                            tooltip: 'Edit Mutasi',
+                          ),
+                          IconButton(
+                            onPressed: () async {
+                              final txId = int.tryParse(tx['id']?.toString() ?? '');
+                              if (txId == null) return;
+                              final finance = context.read<FinanceProvider>();
+                              final confirm = await showDialog<bool>(
+                                context: context,
+                                builder: (dCtx) => AlertDialog(
+                                  title: const Text('Hapus Mutasi?'),
+                                  content: const Text('Saldo proyek & kas akan otomatis dikembalikan.'),
+                                  actions: [
+                                    TextButton(onPressed: () => Navigator.pop(dCtx, false), child: const Text('Batal')),
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(dCtx, true),
+                                      style: TextButton.styleFrom(foregroundColor: AppTheme.expenseRed),
+                                      child: const Text('Hapus'),
+                                    ),
+                                  ],
+                                ),
+                              );
+                              if (confirm == true && mounted) {
+                                await finance.deleteTransaction(txId);
+                                _fetchDetails();
+                              }
+                            },
+                            icon: const Icon(Icons.delete_outline_rounded, size: 17, color: AppTheme.expenseRed),
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                            tooltip: 'Hapus Mutasi',
+                          ),
                         ],
                       ),
                     );
@@ -7460,7 +7521,7 @@ class _ProjectDetailBottomSheetState extends State<_ProjectDetailBottomSheet> {
           ElevatedButton(
             onPressed: () => Navigator.pop(context),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.textPrimary,
+              backgroundColor: const Color(0xFF0F766E),
               foregroundColor: Colors.white,
               minimumSize: const Size(double.infinity, 44),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
@@ -7468,6 +7529,141 @@ class _ProjectDetailBottomSheetState extends State<_ProjectDetailBottomSheet> {
             child: const Text('Tutup', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
           ),
         ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showEditProjectTxDialog(Map<String, dynamic> tx) async {
+    final txId = int.tryParse(tx['id']?.toString() ?? '');
+    if (txId == null) return;
+    final fmt = NumberFormat.decimalPattern('id_ID');
+    final initAmt = int.tryParse(tx['amount']?.toString() ?? '0') ?? 0;
+    final amountCtrl = TextEditingController(text: fmt.format(initAmt));
+    final notesCtrl = TextEditingController(text: tx['notes']?.toString() ?? '');
+    String txType = (tx['type']?.toString() == 'income') ? 'income' : 'expense';
+    String txDate = tx['transaction_date']?.toString().split('T')[0] ?? WibDateUtils.todayDateString();
+    String? existingReceipt = tx['receipt_url']?.toString();
+    PickedReceipt? newReceipt;
+    bool isSaving = false;
+
+    await showDialog(
+      context: context,
+      builder: (dCtx) => StatefulBuilder(
+        builder: (dCtx, setDialogState) => AlertDialog(
+          title: const Text('Edit Mutasi Proyek', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: ChoiceChip(
+                        label: const Center(child: Text('Pengeluaran')),
+                        selected: txType == 'expense',
+                        onSelected: (_) => setDialogState(() => txType = 'expense'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: ChoiceChip(
+                        label: const Center(child: Text('Pemasukan')),
+                        selected: txType == 'income',
+                        onSelected: (_) => setDialogState(() => txType = 'income'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: amountCtrl,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [ThousandsSeparatorInputFormatter()],
+                  decoration: const InputDecoration(labelText: 'Nominal (Rp)', prefixText: 'Rp '),
+                ),
+                const SizedBox(height: 8),
+                InkWell(
+                  onTap: () async {
+                    final dt = DateTime.tryParse(txDate) ?? DateTime.now();
+                    final picked = await showDatePicker(
+                      context: dCtx,
+                      initialDate: dt,
+                      firstDate: DateTime(2020),
+                      lastDate: DateTime(2035),
+                    );
+                    if (picked != null) {
+                      setDialogState(() => txDate = picked.toIso8601String().split('T')[0]);
+                    }
+                  },
+                  child: InputDecorator(
+                    decoration: const InputDecoration(labelText: 'Tanggal'),
+                    child: Text(txDate),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: notesCtrl,
+                  decoration: const InputDecoration(labelText: 'Catatan'),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        newReceipt != null
+                            ? 'Foto baru dipilih'
+                            : ((existingReceipt?.isNotEmpty == true) ? 'Bukti foto tersimpan' : 'Tanpa bukti foto'),
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () async {
+                        final picked = await ReceiptUploadHelper.showPickerSheet(dCtx);
+                        if (picked != null) setDialogState(() => newReceipt = picked);
+                      },
+                      child: const Text('Ganti Foto'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dCtx), child: const Text('Batal')),
+            ElevatedButton(
+              onPressed: isSaving
+                  ? null
+                  : () async {
+                      final amt = int.tryParse(amountCtrl.text.replaceAll('.', '').replaceAll(',', '')) ?? 0;
+                      if (amt <= 0) return;
+                      setDialogState(() => isSaving = true);
+                      final finance = context.read<FinanceProvider>();
+                      final auth = context.read<AuthProvider>();
+                      String? finalReceipt = existingReceipt;
+                      if (newReceipt != null) {
+                        try {
+                          finalReceipt = await ReceiptUploadHelper.upload(auth, newReceipt!);
+                        } catch (_) {
+                          if (dCtx.mounted) setDialogState(() => isSaving = false);
+                          return;
+                        }
+                      }
+                      final ok = await finance.updateTransaction(txId, {
+                        'type': txType,
+                        'amount': amt,
+                        'transaction_date': txDate,
+                        'notes': notesCtrl.text.trim(),
+                        'receipt_url': finalReceipt,
+                      });
+                      if (dCtx.mounted) Navigator.pop(dCtx);
+                      if (ok && mounted) _fetchDetails();
+                    },
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F766E), foregroundColor: Colors.white),
+              child: const Text('Simpan'),
+            ),
+          ],
+        ),
       ),
     );
   }

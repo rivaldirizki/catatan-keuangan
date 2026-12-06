@@ -1983,7 +1983,9 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                   isEmbedded: true,
                   onAddTransactionPressed: () => _showAddTransactionModal(isFamilyPreselected: finance.isFamilyView),
                 ),
-                const SavingsScreen(isEmbedded: true),
+                isCompany
+                    ? _buildCompanyProjectsTab(finance)
+                    : const SavingsScreen(isEmbedded: true),
                 const DebtsScreen(isEmbedded: true),
                 const ChatListScreen(isEmbedded: true),
               ],
@@ -5261,6 +5263,294 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
             ], // end if (_companySubTab == 0)
             const SizedBox(height: 12),
             _buildBrandFooter(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCompanyProjectsTab(FinanceProvider finance) {
+    final projects = finance.projects;
+    int totalIncome = 0;
+    int totalExpense = 0;
+    for (final p in projects) {
+      totalIncome += p.currentIncome;
+      totalExpense += p.currentExpense;
+    }
+    final margin = totalIncome - totalExpense;
+
+    return RefreshIndicator(
+      onRefresh: () => finance.fetchDashboard(),
+      color: const Color(0xFF0F766E),
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Proyek & Kas Perusahaan',
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppTheme.textPrimary, letterSpacing: -0.3),
+                    ),
+                    Text(
+                      '${projects.length} Proyek terdaftar',
+                      style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+                    ),
+                  ],
+                ),
+                ElevatedButton.icon(
+                  onPressed: () => _showCreateProjectModal(context),
+                  icon: const Icon(Icons.add_rounded, size: 16),
+                  label: const Text('Proyek Baru', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF0F766E),
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    minimumSize: const Size(0, 40),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+
+            // Summary strip
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Masuk Proyek', style: TextStyle(fontSize: 10.5, color: AppTheme.textSecondary)),
+                        const SizedBox(height: 2),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text('+${_formatRupiah(totalIncome)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppTheme.incomeGreen)),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Biaya Proyek', style: TextStyle(fontSize: 10.5, color: AppTheme.textSecondary)),
+                        const SizedBox(height: 2),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text('-${_formatRupiah(totalExpense)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppTheme.expenseRed)),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Margin', style: TextStyle(fontSize: 10.5, color: AppTheme.textSecondary)),
+                        const SizedBox(height: 2),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            '${margin >= 0 ? "+" : ""}${_formatRupiah(margin)}',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: margin >= 0 ? const Color(0xFF0F766E) : AppTheme.expenseRed,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+
+            if (projects.isEmpty)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Column(
+                  children: [
+                    const Icon(Icons.folder_open_rounded, size: 40, color: AppTheme.textSecondary),
+                    const SizedBox(height: 10),
+                    const Text('Belum ada proyek perusahaan', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 4),
+                    const Text('Buat proyek baru untuk mulai mencatat nilai pekerjaan, pajak, dan arus kas proyek.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
+                    const SizedBox(height: 14),
+                    ElevatedButton.icon(
+                      onPressed: () => _showCreateProjectModal(context),
+                      icon: const Icon(Icons.add_rounded, size: 16),
+                      label: const Text('Buat Proyek Pertama'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF0F766E),
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              ListView.separated(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: projects.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 12),
+                itemBuilder: (_, idx) {
+                  final project = projects[idx];
+                  final isPositiveProfit = project.netProfit >= 0;
+                  final statusLabel = project.status == 'completed'
+                      ? 'Selesai'
+                      : (project.status == 'on_hold' ? 'Ditunda' : 'Aktif');
+                  final statusColor = project.status == 'completed'
+                      ? AppTheme.incomeGreen
+                      : (project.status == 'on_hold' ? AppTheme.warningOrange : const Color(0xFF0F766E));
+
+                  return Container(
+                    padding: const EdgeInsets.all(15),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                project.invoiceNumber?.isNotEmpty == true
+                                    ? '${project.invoiceNumber} • ${project.name}'
+                                    : project.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: statusColor.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(statusLabel, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: statusColor)),
+                            ),
+                          ],
+                        ),
+                        if (project.nettoAmount > 0) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            'Netto Tagihan: ${_formatRupiah(project.nettoAmount)} • ${project.isPaid ? "Lunas" : "Belum Lunas"}',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: project.isPaid ? AppTheme.incomeGreen : AppTheme.textSecondary,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 10),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF8FAFC),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: const Color(0xFFE2E8F0), width: 0.8),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text('Masuk', style: TextStyle(fontSize: 9.5, color: AppTheme.textSecondary)),
+                                  Text('+${_formatRupiah(project.currentIncome)}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.incomeGreen)),
+                                ],
+                              ),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  const Text('Biaya', style: TextStyle(fontSize: 9.5, color: AppTheme.textSecondary)),
+                                  Text('-${_formatRupiah(project.currentExpense)}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.expenseRed)),
+                                ],
+                              ),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  const Text('Margin', style: TextStyle(fontSize: 9.5, color: AppTheme.textSecondary)),
+                                  Text(
+                                    '${isPositiveProfit ? "+" : ""}${_formatRupiah(project.netProfit)}',
+                                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: isPositiveProfit ? AppTheme.incomeGreen : AppTheme.expenseRed),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () => _showRecordProjectCashflowModal(context, preselectedProject: project),
+                                icon: const Icon(Icons.post_add_rounded, size: 14),
+                                label: const Text('Catat Kas', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: const Color(0xFF0F766E),
+                                  side: const BorderSide(color: Color(0xFF0F766E), width: 0.9),
+                                  minimumSize: const Size(0, 38),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: ElevatedButton.icon(
+                                onPressed: () => _showProjectDetailModal(context, project),
+                                icon: const Icon(Icons.receipt_long_rounded, size: 14),
+                                label: const Text('Detail & Mutasi', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFF0F766E),
+                                  foregroundColor: Colors.white,
+                                  elevation: 0,
+                                  minimumSize: const Size(0, 38),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
           ],
         ),
       ),

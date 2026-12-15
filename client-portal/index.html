@@ -120,18 +120,18 @@ globalThis.tailwind.config = {
         'mono': ['"JetBrains Mono"', 'monospace'],
       },
       fontSize: {
-        'display-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
-        'display-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '700' }],
-        'headline-lg': ['26px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
-        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
-        'title-lg': ['17px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
-        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
-        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
-        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
-        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
-        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
-        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
-        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'display-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['22px', { lineHeight: '28px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['17px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['15px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '15px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
       },
       transitionDuration: {
         'state-change': '120ms',
@@ -229,52 +229,44 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     <!-- Main Workspace -->
     <main class="flex-1 max-w-[1200px] w-full mx-auto px-page-margin py-section flex flex-col gap-gutter-xl">
       <!-- Page Title -->
-      <section class="flex flex-wrap items-end justify-between gap-gutter-lg">
-        <div class="flex flex-col gap-gutter-xs">
-          <h1 class="font-headline text-display-lg text-light-on-surface text-balance" data-design-text-token="display-lg">Proyek &amp; Tagihan Anda</h1>
-          <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">Pantau status pelunasan invoice, komisi cashback, cashflow proyek, dokumen kelengkapan, serta kirim bukti pembayaran bersama LINC.</p>
-        </div>
+      <section class="flex flex-col gap-gutter-xs">
+        <h1 class="font-headline text-display-lg text-light-on-surface text-balance" data-design-text-token="display-lg">Proyek &amp; Tagihan Anda</h1>
+        <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">Pantau status pelunasan invoice, komisi cashback, cashflow proyek, dokumen kelengkapan, serta kirim bukti pembayaran bersama LINC.</p>
       </section>
 
-      <!-- KPI Summary Strip -->
-      <section class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch" aria-label="Ringkasan Keuangan Proyek">
-        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-light-surface-container-lowest border border-light-outline-variant/60 shadow-sm rounded p-gutter-xl flex flex-col justify-between gap-gutter-md">
-          <header class="flex items-center justify-between gap-gutter-sm">
-            <h2 class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Proyek Aktif &amp; Selesai</h2>
-            <span class="w-9 h-9 rounded-sm bg-light-surface-container-low text-light-primary-container flex items-center justify-center">
-              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">folder_managed</span>
-            </span>
-          </header>
-          <div class="flex flex-col gap-gutter-xs">
-            <p id="kpi-project-count" class="font-headline text-headline-lg text-light-on-surface tabular-nums" data-design-text-token="headline-lg">0 Proyek</p>
-            <p id="kpi-project-sub" class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">0 Lunas • 0 Menunggu Pelunasan</p>
+      <!-- Compact Horizontal KPI Strip -->
+      <section class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md" aria-label="Ringkasan Keuangan Proyek">
+        <article class="bg-light-surface-container-lowest border border-light-outline-variant/60 shadow-sm rounded px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+          <div class="min-w-0">
+            <h2 class="font-label text-label-sm text-light-on-surface-variant">Proyek Aktif &amp; Selesai</h2>
+            <p id="kpi-project-count" class="font-headline text-headline-md text-light-on-surface tabular-nums mt-0.5">0 Proyek</p>
+            <p id="kpi-project-sub" class="font-body text-body-sm text-light-on-surface-variant truncate">0 Lunas • 0 Menunggu</p>
           </div>
+          <span class="w-8 h-8 rounded-sm bg-light-surface-container-low text-light-primary-container flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">folder_managed</span>
+          </span>
         </article>
 
-        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-light-surface-container-lowest border border-light-outline-variant/60 shadow-sm rounded p-gutter-xl flex flex-col justify-between gap-gutter-md">
-          <header class="flex items-center justify-between gap-gutter-sm">
-            <h2 class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Total Nilai Proyek</h2>
-            <span class="w-9 h-9 rounded-sm bg-light-surface-container-low text-light-primary-container flex items-center justify-center">
-              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">receipt_long</span>
-            </span>
-          </header>
-          <div class="flex flex-col gap-gutter-xs">
-            <p id="kpi-total-value" class="font-headline text-headline-lg text-light-on-surface tabular-nums" data-design-text-token="headline-lg">Rp 0</p>
-            <p id="kpi-total-sub" class="font-body text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">Sisa tagihan: Rp 0</p>
+        <article class="bg-light-surface-container-lowest border border-light-outline-variant/60 shadow-sm rounded px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+          <div class="min-w-0">
+            <h2 class="font-label text-label-sm text-light-on-surface-variant">Total Nilai Proyek</h2>
+            <p id="kpi-total-value" class="font-headline text-headline-md text-light-on-surface tabular-nums mt-0.5">Rp 0</p>
+            <p id="kpi-total-sub" class="font-body text-body-sm text-light-on-surface-variant tabular-nums truncate">Sisa: Rp 0</p>
           </div>
+          <span class="w-8 h-8 rounded-sm bg-light-surface-container-low text-light-primary-container flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">receipt_long</span>
+          </span>
         </article>
 
-        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-light-surface-container-low border border-light-outline-variant/60 shadow-sm rounded p-gutter-xl flex flex-col justify-between gap-gutter-md">
-          <header class="flex items-center justify-between gap-gutter-sm">
-            <h2 class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Total Komisi Cashback</h2>
-            <span class="w-9 h-9 rounded-sm bg-light-surface-container-lowest text-light-secondary flex items-center justify-center shadow-sm">
-              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">savings</span>
-            </span>
-          </header>
-          <div class="flex flex-col gap-gutter-xs">
-            <p id="kpi-cashback-value" class="font-headline text-headline-lg text-light-primary-container tabular-nums" data-design-text-token="headline-lg">Rp 0</p>
-            <p id="kpi-cashback-sub" class="font-body text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">Rp 0 siap cair • Rp 0 estimasi</p>
+        <article class="bg-light-surface-container-low border border-light-outline-variant/60 shadow-sm rounded px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+          <div class="min-w-0">
+            <h2 class="font-label text-label-sm text-light-on-surface-variant">Total Komisi Cashback</h2>
+            <p id="kpi-cashback-value" class="font-headline text-headline-md text-light-primary-container tabular-nums mt-0.5">Rp 0</p>
+            <p id="kpi-cashback-sub" class="font-body text-body-sm text-light-on-surface-variant tabular-nums truncate">Rp 0 siap cair • Rp 0 estimasi</p>
           </div>
+          <span class="w-8 h-8 rounded-sm bg-light-surface-container-lowest text-light-secondary flex items-center justify-center shadow-sm shrink-0">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">savings</span>
+          </span>
         </article>
       </section>
 
@@ -321,51 +313,44 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </div>
       </section>
 
-      <!-- Master-Detail Workspace -->
-      <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
-        <!-- Left: Project List -->
-        <div class="lg:col-span-7 flex flex-col gap-gutter-md">
-          <div class="flex items-center justify-between gap-gutter-md">
-            <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Daftar Proyek</h2>
-            <span id="list-count-label" class="font-label text-label-sm text-light-on-surface-variant tabular-nums" data-design-text-token="label-sm">Memuat proyek...</span>
-          </div>
-
-          <div id="project-list" class="flex flex-col gap-gutter-md">
-            <!-- Rendered by JS -->
-          </div>
-
-          <div id="empty-state" hidden class="bg-light-surface-container-lowest border border-light-outline-variant/60 shadow-sm rounded p-gutter-xl text-center flex flex-col items-center gap-gutter-sm">
-            <span class="material-symbols-outlined text-headline-lg text-light-on-surface-variant" aria-hidden="true">search_off</span>
-            <p class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Tidak ada proyek yang cocok</p>
-            <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Ubah kata kunci pencarian, rentang tanggal, atau filter status untuk melihat proyek lainnya.</p>
-          </div>
+      <!-- Full-Width 2-Column Project Card Grid -->
+      <section class="flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-md">
+          <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Daftar Proyek Anda</h2>
+          <span id="list-count-label" class="font-label text-label-sm text-light-on-surface-variant tabular-nums" data-design-text-token="label-sm">Memuat proyek...</span>
         </div>
 
-        <!-- Right: Persistent Detail Panel -->
-        <aside id="detail-panel" class="lg:col-span-5 bg-light-surface-container-lowest border border-light-outline-variant/60 shadow-sm rounded p-gutter-xl flex flex-col gap-gutter-lg lg:sticky lg:top-20" aria-label="Detail Proyek Terpilih">
-          <div class="py-gutter-xl text-center flex flex-col items-center gap-gutter-sm text-light-on-surface-variant">
-            <span class="material-symbols-outlined text-headline-lg text-light-primary-container" aria-hidden="true">folder_open</span>
-            <p class="font-title text-title-md text-light-on-surface">Detail Proyek</p>
-            <p class="font-body text-body-sm">Pilih salah satu proyek di sebelah kiri untuk melihat rincian invoice, cashback, dokumen kelengkapan, dan cashflow.</p>
-          </div>
-        </aside>
+        <div id="project-list" class="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
+          <!-- Rendered by JS -->
+        </div>
+
+        <div id="empty-state" hidden class="bg-light-surface-container-lowest border border-light-outline-variant/60 shadow-sm rounded p-gutter-xl text-center flex flex-col items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-headline-lg text-light-on-surface-variant" aria-hidden="true">search_off</span>
+          <p class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Tidak ada proyek yang cocok</p>
+          <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Ubah kata kunci pencarian, rentang tanggal, atau filter status untuk melihat proyek lainnya.</p>
+        </div>
       </section>
     </main>
   </div>
 
-  <!-- Full Invoice Modal -->
-  <div id="invoice-modal" hidden class="fixed inset-0 z-50 flex items-center justify-center bg-light-scrim/40 p-gutter-lg" role="dialog" aria-modal="true" aria-labelledby="modal-invoice-title">
-    <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md max-w-2xl w-full max-h-[90vh] overflow-y-auto p-gutter-xl flex flex-col gap-gutter-lg shadow-xl">
-      <div class="flex items-start justify-between gap-gutter-md border-b border-light-outline-variant/60 pb-gutter-lg">
-        <div class="flex flex-col gap-gutter-xs">
-          <img id="modalLogoImg" alt="LINC Logo" class="h-7 w-auto object-contain self-start" />
-          <h2 id="modal-invoice-title" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Detail Invoice Resmi</h2>
+  <!-- Slide-Over Detail Drawer -->
+  <div id="detail-drawer" hidden class="fixed inset-0 z-50 flex justify-end bg-light-scrim/40" role="dialog" aria-modal="true" aria-labelledby="drawer-project-title">
+    <div class="bg-light-surface-container-lowest border-l border-light-outline-variant w-full max-w-xl h-full overflow-y-auto p-gutter-xl flex flex-col gap-gutter-lg shadow-2xl">
+      <header class="flex items-start justify-between gap-gutter-md border-b border-light-outline-variant/60 pb-gutter-md sticky top-0 bg-light-surface-container-lowest z-10 pt-gutter-xs">
+        <div class="flex flex-col gap-gutter-xs min-w-0">
+          <div class="flex items-center gap-gutter-sm flex-wrap">
+            <span id="drawer-invoice-no" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">-</span>
+            <span id="drawer-status-badge"></span>
+          </div>
+          <h2 id="drawer-project-title" class="font-headline text-headline-md text-light-on-surface text-balance">-</h2>
+          <p id="drawer-project-meta" class="font-body text-body-sm text-light-on-surface-variant">-</p>
         </div>
-        <button id="btn-close-modal" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Tutup detail invoice" class="inline-flex items-center justify-center w-9 h-9 rounded-sm bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container-low hover:text-light-on-surface">
+        <button id="btn-close-drawer" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Tutup detail proyek" class="inline-flex items-center justify-center w-9 h-9 rounded-sm bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container-low hover:text-light-on-surface shrink-0">
           <span class="material-symbols-outlined text-title-md">close</span>
         </button>
-      </div>
-      <div id="modal-invoice-body" class="flex flex-col gap-gutter-lg">
+      </header>
+
+      <div id="drawer-body" class="flex flex-col gap-gutter-lg">
         <!-- Populated by JS -->
       </div>
     </div>
@@ -379,10 +364,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
     const loginLogoEl = document.getElementById('loginLogoImg');
     const headerLogoEl = document.getElementById('headerLogoImg');
-    const modalLogoEl = document.getElementById('modalLogoImg');
     if (loginLogoEl) loginLogoEl.src = LINC_LOGO_SRC;
     if (headerLogoEl) headerLogoEl.src = LINC_LOGO_SRC;
-    if (modalLogoEl) modalLogoEl.src = LINC_LOGO_SRC;
 
     let token = localStorage.getItem('linc_client_token') || '';
     let user = JSON.parse(localStorage.getItem('linc_client_user') || 'null');
@@ -449,7 +432,18 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         headers['Content-Type'] = 'application/json';
       }
       const res = await fetch(API + path, { ...options, headers });
-      const data = await res.json().catch(() => ({}));
+      const rawText = await res.text();
+      let data = {};
+      if (rawText) {
+        try {
+          data = JSON.parse(rawText);
+        } catch (_) {
+          if (!res.ok) {
+            throw new Error(`Server mengembalikan respons non-JSON (HTTP ${res.status}). Pastikan backend sudah aktif & restart.`);
+          }
+          throw new Error('Respons server tidak valid (bukan JSON).');
+        }
+      }
       if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
       return data;
     }
@@ -517,7 +511,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       selectedDetail = null;
       localStorage.removeItem('linc_client_token');
       localStorage.removeItem('linc_client_user');
-      document.getElementById('invoice-modal').hidden = true;
+      document.getElementById('detail-drawer').hidden = true;
       renderAuth();
     });
 
@@ -559,18 +553,17 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         }
 
         document.getElementById('kpi-project-count').textContent = `${totalProjects} Proyek`;
-        document.getElementById('kpi-project-sub').textContent = `${paidCount} Lunas • ${unpaidCount} Menunggu Pelunasan`;
+        document.getElementById('kpi-project-sub').textContent = `${paidCount} Lunas • ${unpaidCount} Menunggu`;
         document.getElementById('kpi-total-value').textContent = rp(totalGrandTotal);
-        document.getElementById('kpi-total-sub').textContent = `Sisa tagihan: ${rp(remainingBilling)}`;
+        document.getElementById('kpi-total-sub').textContent = `Sisa: ${rp(remainingBilling)}`;
         document.getElementById('kpi-cashback-value').textContent = rp(totalCashback);
         document.getElementById('kpi-cashback-sub').textContent = `${rp(readyCashback)} siap cair • ${rp(estCashback)} estimasi`;
 
         renderList();
 
-        if (selectedId && (isInitial || !hasPendingClaimDraft())) {
-          await loadProjectDetail(selectedId, !isInitial);
-        } else if (allProjects.length === 0) {
-          renderEmptyDetail();
+        const drawer = document.getElementById('detail-drawer');
+        if (selectedId && !drawer.hidden && (isInitial || !hasPendingClaimDraft())) {
+          await openDetailDrawer(selectedId, true);
         }
       } catch (err) {
         if (err.message && err.message.toLowerCase().includes('unauthorized')) {
@@ -608,91 +601,87 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       if (filtered.length === 0) {
         listEl.innerHTML = '';
         emptyEl.hidden = false;
-        selectedId = null;
-        selectedDetail = null;
-        renderEmptyDetail();
         return;
       }
 
       emptyEl.hidden = true;
-      const prevSelected = selectedId;
-      if (!filtered.some(p => Number(p.id) === Number(selectedId))) {
-        selectedId = Number(filtered[0].id);
-      }
-
       listEl.innerHTML = filtered.map(p => {
         const pid = Number(p.id);
-        const isSelected = pid === Number(selectedId);
-        const borderClass = isSelected
-          ? 'border-light-primary-container ring-2 ring-light-primary-container/15 bg-light-surface-container-lowest'
-          : 'border-light-outline-variant/60 hover:border-light-primary-container/50 bg-light-surface-container-lowest';
         const docCount = Number(p.documents_count) || 0;
         const invText = esc(p.invoice_number || 'Tanpa No. Invoice');
         const dateText = fmtDateLabel(getProjectDateYmd(p));
+        const progressText = getProgressLabel(p.status);
 
         return `
-          <div role="button" tabindex="0" onclick="selectProject(${pid})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectProject(${pid})}" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="${borderClass} border shadow-sm rounded p-gutter-lg flex flex-col gap-gutter-md cursor-pointer transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary-container">
+          <article role="button" tabindex="0" onclick="openDetailDrawer(${pid})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openDetailDrawer(${pid})}" class="bg-light-surface-container-lowest border border-light-outline-variant/60 hover:border-light-primary-container/60 shadow-sm rounded p-gutter-xl flex flex-col justify-between gap-gutter-lg cursor-pointer transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary-container">
             <header class="flex items-start justify-between gap-gutter-md">
-              <div class="flex flex-col gap-gutter-xs min-w-0">
-                <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">${esc(p.name)}</h3>
-                <p class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums truncate" data-design-text-token="mono-sm">${invText} • ${esc(dateText)}</p>
+              <div class="min-w-0">
+                <h3 class="font-title text-title-lg text-light-on-surface">${esc(p.name)}</h3>
+                <p class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums mt-0.5 truncate">${invText}</p>
               </div>
               ${renderBadge(p.payment_status)}
             </header>
 
-            <div class="grid grid-cols-3 gap-gutter-md pt-gutter-sm border-t border-light-outline-variant/50">
+            <div class="grid grid-cols-3 gap-gutter-md py-gutter-sm border-y border-light-outline-variant/50">
               <div>
-                <span class="font-body text-body-sm text-light-on-surface-variant block" data-design-text-token="body-sm">Nilai Proyek</span>
-                <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">${rp(p.grand_total)}</span>
+                <span class="font-body text-body-sm text-light-on-surface-variant block">Nilai Proyek</span>
+                <span class="font-mono text-mono-md text-light-on-surface tabular-nums font-semibold">${rp(p.grand_total)}</span>
               </div>
               <div>
-                <span class="font-body text-body-sm text-light-on-surface-variant block" data-design-text-token="body-sm">Cashback (${Number(p.client_cashback_percent) || 0}%)</span>
-                <span class="font-mono text-mono-md text-light-secondary tabular-nums" data-design-text-token="mono-md">${rp(p.client_cashback_amount)}</span>
+                <span class="font-body text-body-sm text-light-on-surface-variant block">Cashback (${Number(p.client_cashback_percent) || 0}%)</span>
+                <span class="font-mono text-mono-md text-light-secondary tabular-nums font-semibold">${rp(p.client_cashback_amount)}</span>
               </div>
               <div class="text-right">
-                <span class="font-body text-body-sm text-light-on-surface-variant block" data-design-text-token="body-sm">Dokumen Bukti</span>
-                <span class="font-mono text-mono-md text-light-primary-container tabular-nums" data-design-text-token="mono-md">${docCount} Berkas</span>
+                <span class="font-body text-body-sm text-light-on-surface-variant block">Dokumen Bukti</span>
+                <span class="font-mono text-mono-md text-light-primary-container tabular-nums font-semibold">${docCount} Berkas</span>
               </div>
             </div>
-          </div>
+
+            <footer class="flex items-center justify-between gap-gutter-md">
+              <span class="font-body text-body-sm text-light-on-surface-variant">${esc(progressText)} • ${esc(dateText)}</span>
+              <span class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-light-primary-container">
+                <span>Lihat Detail</span>
+                <span class="material-symbols-outlined text-body-md" aria-hidden="true">arrow_forward</span>
+              </span>
+            </footer>
+          </article>
         `;
       }).join('');
-
-      if (Number(prevSelected) !== Number(selectedId) && selectedId) {
-        loadProjectDetail(selectedId);
-      }
     }
 
-    function renderEmptyDetail() {
-      const panel = document.getElementById('detail-panel');
-      panel.innerHTML = `
-        <div class="py-gutter-xl text-center flex flex-col items-center gap-gutter-sm text-light-on-surface-variant">
-          <span class="material-symbols-outlined text-headline-lg text-light-primary-container" aria-hidden="true">folder_open</span>
-          <p class="font-title text-title-md text-light-on-surface">Belum ada proyek dipilih</p>
-          <p class="font-body text-body-sm">Pilih proyek dari daftar di sebelah kiri atau atur ulang filter untuk melihat rincian.</p>
-        </div>
-      `;
-    }
-
-    async function loadProjectDetail(id, silent = false) {
+    async function openDetailDrawer(id, silent = false) {
       if (!id || isOpeningDetail) return;
       isOpeningDetail = true;
-      const panel = document.getElementById('detail-panel');
+      selectedId = Number(id);
+
+      const drawer = document.getElementById('detail-drawer');
+      const body = document.getElementById('drawer-body');
+      const cached = allProjects.find(item => Number(item.id) === selectedId);
+
       if (!silent) {
-        panel.innerHTML = `
+        if (cached) {
+          document.getElementById('drawer-invoice-no').textContent = cached.invoice_number || 'Tanpa No. Invoice';
+          document.getElementById('drawer-status-badge').innerHTML = renderBadge(cached.payment_status);
+          document.getElementById('drawer-project-title').textContent = cached.name || 'Detail Proyek';
+          document.getElementById('drawer-project-meta').textContent = `${getProgressLabel(cached.status)} • Tanggal: ${fmtDateLabel(getProjectDateYmd(cached))}`;
+        }
+        body.innerHTML = `
           <div class="py-gutter-xl text-center flex flex-col items-center gap-gutter-sm text-light-on-surface-variant">
             <span class="material-symbols-outlined text-headline-lg text-light-primary-container animate-spin" aria-hidden="true">progress_activity</span>
             <p class="font-body text-body-sm">Memuat detail proyek...</p>
           </div>
         `;
+        drawer.hidden = false;
       }
+
       try {
-        const data = await apiFetch('/client/projects/' + id);
+        const data = await apiFetch('/client/projects/' + selectedId);
         selectedDetail = data;
-        renderDetail(data);
+        renderDrawerDetail(data);
+        drawer.hidden = false;
       } catch (err) {
         if (!silent) {
-          panel.innerHTML = `
+          body.innerHTML = `
             <div class="p-gutter-md rounded-sm bg-light-error-container text-light-on-error-container font-body text-body-sm">
               Gagal memuat detail proyek: ${esc(err.message)}
             </div>
@@ -703,12 +692,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       }
     }
 
-    function renderDetail(data) {
+    function renderDrawerDetail(data) {
       const p = data.project;
       const docs = data.documents || [];
       const claims = data.payment_claims || [];
       const txs = data.transactions || [];
-      const panel = document.getElementById('detail-panel');
+      const body = document.getElementById('drawer-body');
 
       const isPaid = p.payment_status === 'paid';
       const isAlreadyRecorded = isPaid || Number(p.current_income) > 0;
@@ -717,14 +706,19 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       const progressText = getProgressLabel(p.status);
       const dateText = fmtDateLabel(getProjectDateYmd(p));
 
+      document.getElementById('drawer-invoice-no').textContent = p.invoice_number || 'Tanpa No. Invoice';
+      document.getElementById('drawer-status-badge').innerHTML = renderBadge(p.payment_status);
+      document.getElementById('drawer-project-title').textContent = p.name || '-';
+      document.getElementById('drawer-project-meta').textContent = `${progressText} • Tanggal: ${dateText}`;
+
       const docsHtml = docs.length > 0
         ? docs.map(d => `
             <li class="flex items-center justify-between gap-gutter-sm p-gutter-sm rounded-sm bg-light-surface-container-low border border-light-outline-variant/50">
               <div class="flex items-center gap-gutter-sm min-w-0">
                 <span class="material-symbols-outlined text-title-md text-light-primary-container shrink-0" aria-hidden="true">description</span>
                 <div class="min-w-0">
-                  <p class="font-label text-label-sm text-light-on-surface truncate" data-design-text-token="label-sm">${esc(d.title || d.file_name)}</p>
-                  <p class="font-body text-body-sm text-light-on-surface-variant truncate" data-design-text-token="body-sm">${esc((d.file_type || 'DOC').toUpperCase())} • ${esc(fmtDateLabel(d.created_at))}${d.file_name ? ' — ' + esc(d.file_name) : ''}</p>
+                  <p class="font-label text-label-sm text-light-on-surface truncate">${esc(d.title || d.file_name)}</p>
+                  <p class="font-body text-body-sm text-light-on-surface-variant truncate">${esc((d.file_type || 'DOC').toUpperCase())} • ${esc(fmtDateLabel(d.created_at))}${d.file_name ? ' — ' + esc(d.file_name) : ''}</p>
                 </div>
               </div>
               <a href="${esc(API_ROOT + d.file_url)}" target="_blank" rel="noopener" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-primary-container font-label text-label-sm hover:bg-light-surface-container shrink-0 transition-colors duration-state-change">
@@ -733,7 +727,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               </a>
             </li>
           `).join('')
-        : `<p class="font-body text-body-sm text-light-on-surface-variant p-gutter-md rounded-sm bg-light-surface-container-low border border-light-outline-variant/50" data-design-text-token="body-sm">Belum ada dokumen kelengkapan proyek yang diunggah.</p>`;
+        : `<p class="font-body text-body-sm text-light-on-surface-variant p-gutter-md rounded-sm bg-light-surface-container-low border border-light-outline-variant/50">Belum ada dokumen kelengkapan proyek yang diunggah.</p>`;
 
       const txHtml = txs.length > 0
         ? txs.map(t => {
@@ -787,41 +781,52 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       const todayYmd = new Date().toISOString().split('T')[0];
 
-      panel.innerHTML = `
-        <header class="flex flex-col gap-gutter-sm border-b border-light-outline-variant/60 pb-gutter-md">
-          <div class="flex items-center justify-between gap-gutter-sm">
-            <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">${esc(p.invoice_number || 'Tanpa No. Invoice')}</span>
-            ${renderBadge(p.payment_status)}
-          </div>
-          <h2 class="font-headline text-headline-md text-light-on-surface text-balance" data-design-text-token="headline-md">${esc(p.name)}</h2>
-          <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">${esc(progressText)} • Tanggal: ${esc(dateText)}</p>
-          ${p.description ? `<p class="font-body text-body-sm text-light-on-surface-variant">${esc(p.description)}</p>` : ''}
-        </header>
+      body.innerHTML = `
+        ${p.description ? `<p class="font-body text-body-md text-light-on-surface-variant">${esc(p.description)}</p>` : ''}
 
-        <!-- Rincian Invoice Ringkas -->
+        <!-- Rincian Invoice Lengkap -->
         <section class="flex flex-col gap-gutter-sm">
           <div class="flex items-center justify-between gap-gutter-sm flex-wrap">
-            <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Rincian Invoice</h3>
-            <div class="flex items-center gap-gutter-xs">
-              ${p.invoice_pdf_url ? `<a href="${esc(API_ROOT + p.invoice_pdf_url)}" target="_blank" rel="noopener" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-lowest text-light-secondary border border-light-outline-variant font-label text-label-sm hover:bg-light-surface-container-low transition-colors duration-state-change"><span class="material-symbols-outlined text-body-md" aria-hidden="true">picture_as_pdf</span><span>PDF</span></a>` : ''}
-              <button type="button" onclick="openInvoiceModal()" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-sm bg-light-surface-container-lowest text-light-primary-container border border-light-outline-variant font-label text-label-sm hover:bg-light-surface-container-low transition-colors duration-state-change">
-                <span class="material-symbols-outlined text-body-md" aria-hidden="true">visibility</span>
-                <span data-design-text-token="label-sm">Lihat Detail Invoice</span>
-              </button>
-            </div>
+            <h3 class="font-title text-title-md text-light-on-surface">Rincian Invoice</h3>
+            ${p.invoice_pdf_url
+              ? `<a href="${esc(API_ROOT + p.invoice_pdf_url)}" target="_blank" rel="noopener" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-sm bg-light-primary-container text-light-on-primary font-label text-label-sm hover:bg-light-primary transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-body-md" aria-hidden="true">picture_as_pdf</span>
+                  <span>Unduh PDF Invoice</span>
+                </a>`
+              : ''}
           </div>
           <div class="bg-light-surface-container-low rounded-sm p-gutter-md flex flex-col gap-gutter-xs border border-light-outline-variant/50">
-            <div class="flex items-center justify-between gap-gutter-sm">
-              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Subtotal (Nilai Pekerjaan + Fee Mgt)</span>
-              <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">${rp(p.subtotal_amount)}</span>
+            <div class="flex justify-between gap-gutter-sm">
+              <span class="font-body text-body-sm text-light-on-surface-variant">Nilai Pekerjaan</span>
+              <span class="font-mono text-mono-sm text-light-on-surface tabular-nums">${rp(p.job_value)}</span>
             </div>
-            <div class="flex items-center justify-between gap-gutter-sm">
-              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">PPN (${Number(p.ppn_percent) || 12}%)</span>
-              <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">${rp(p.ppn_amount)}</span>
+            <div class="flex justify-between gap-gutter-sm">
+              <span class="font-body text-body-sm text-light-on-surface-variant">Fee Management</span>
+              <span class="font-mono text-mono-sm text-light-on-surface tabular-nums">${rp(p.fee_management)}</span>
             </div>
-            <div class="flex items-center justify-between gap-gutter-sm pt-gutter-xs border-t border-light-outline-variant/60">
-              <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Total Tagihan (Grand Total)</span>
-              <span class="font-mono text-mono-md text-light-primary-container tabular-nums" data-design-text-token="mono-md">${rp(p.grand_total)}</span>
+            <div class="flex justify-between gap-gutter-sm">
+              <span class="font-body text-body-sm text-light-on-surface-variant">Subtotal (Pekerjaan + Fee Mgt)</span>
+              <span class="font-mono text-mono-sm text-light-on-surface tabular-nums">${rp(p.subtotal_amount)}</span>
+            </div>
+            <div class="flex justify-between gap-gutter-sm">
+              <span class="font-body text-body-sm text-light-on-surface-variant">DPP (11/12 &times; Subtotal)</span>
+              <span class="font-mono text-mono-sm text-light-on-surface tabular-nums">${rp(p.dpp_amount)}</span>
+            </div>
+            <div class="flex justify-between gap-gutter-sm">
+              <span class="font-body text-body-sm text-light-on-surface-variant">PPN (${Number(p.ppn_percent) || 12}%)</span>
+              <span class="font-mono text-mono-sm text-light-on-surface tabular-nums">${rp(p.ppn_amount)}</span>
+            </div>
+            <div class="flex justify-between gap-gutter-sm pt-gutter-xs border-t border-light-outline-variant/60">
+              <span class="font-label text-label-lg text-light-on-surface">Grand Total Tagihan</span>
+              <span class="font-mono text-mono-md text-light-primary-container font-semibold tabular-nums">${rp(p.grand_total)}</span>
+            </div>
+            <div class="flex justify-between gap-gutter-sm">
+              <span class="font-body text-body-sm text-light-on-surface-variant">PPh 22 (${Number(p.pph_percent) || 1.5}% &times; Subtotal)</span>
+              <span class="font-mono text-mono-sm text-light-error tabular-nums">- ${rp(p.pph_amount)}</span>
+            </div>
+            <div class="flex justify-between gap-gutter-sm pt-gutter-xs border-t border-light-outline-variant/40">
+              <span class="font-label text-label-sm text-light-on-surface">Netto Diterima Perusahaan</span>
+              <span class="font-mono text-mono-sm text-light-on-surface font-semibold tabular-nums">${rp(p.netto_amount)}</span>
             </div>
           </div>
         </section>
@@ -829,9 +834,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <!-- Komisi Cashback -->
         <section class="bg-light-surface-container rounded-sm p-gutter-md border border-light-outline-variant/50 flex items-center justify-between gap-gutter-md">
           <div>
-            <span class="font-label text-label-sm text-light-on-surface-variant block" data-design-text-token="label-sm">Komisi Cashback Anda (${cashbackRate}% dari Fee Mgt)</span>
-            <p class="font-headline text-headline-md text-light-primary-container tabular-nums" data-design-text-token="headline-md">${rp(p.client_cashback_amount)}</p>
-            <span class="font-body text-body-sm text-light-secondary" data-design-text-token="body-sm">${cashbackStatus}</span>
+            <span class="font-label text-label-sm text-light-on-surface-variant block">Komisi Cashback Anda (${cashbackRate}% dari Fee Mgt)</span>
+            <p class="font-headline text-headline-md text-light-primary-container tabular-nums">${rp(p.client_cashback_amount)}</p>
+            <span class="font-body text-body-sm text-light-secondary">${cashbackStatus}</span>
           </div>
           <span class="w-10 h-10 rounded-sm bg-light-surface-container-lowest text-light-secondary flex items-center justify-center shadow-sm shrink-0">
             <span class="material-symbols-outlined text-title-lg" aria-hidden="true">savings</span>
@@ -841,8 +846,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <!-- Dokumen Kelengkapan Proyek -->
         <section class="flex flex-col gap-gutter-sm">
           <div class="flex items-center justify-between gap-gutter-sm">
-            <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Dokumen Kelengkapan Proyek</h3>
-            <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">${docs.length} Berkas</span>
+            <h3 class="font-title text-title-md text-light-on-surface">Dokumen Kelengkapan Proyek</h3>
+            <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">${docs.length} Berkas</span>
           </div>
           <ul class="flex flex-col gap-gutter-xs">
             ${docsHtml}
@@ -852,7 +857,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <!-- Cashflow Proyek (Khusus Client) -->
         <section class="flex flex-col gap-gutter-sm pt-gutter-md border-t border-light-outline-variant/60">
           <div class="flex items-center justify-between gap-gutter-sm">
-            <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Cashflow Proyek</h3>
+            <h3 class="font-title text-title-md text-light-on-surface">Cashflow Proyek</h3>
             <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">${txs.length} Transaksi</span>
           </div>
           <ul class="flex flex-col gap-gutter-xs">
@@ -862,7 +867,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
         <!-- Bukti Pembayaran Client -->
         <section class="flex flex-col gap-gutter-sm pt-gutter-md border-t border-light-outline-variant/60">
-          <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Konfirmasi &amp; Bukti Pembayaran</h3>
+          <h3 class="font-title text-title-md text-light-on-surface">Konfirmasi &amp; Bukti Pembayaran</h3>
           ${isAlreadyRecorded
             ? `<div class="flex items-start gap-gutter-sm p-gutter-md rounded-sm bg-success-container text-on-success-container font-label text-label-sm">
                 <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">verified</span>
@@ -872,45 +877,39 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                <div id="claimOk" hidden class="p-gutter-sm rounded-sm bg-success-container text-on-success-container font-label text-label-sm"></div>
                <form id="claimForm" onsubmit="handleClaimSubmit(event, ${Number(p.id)})" class="flex flex-col gap-gutter-sm">
                 <label class="flex flex-col gap-gutter-xs">
-                  <span class="font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">Unggah Bukti Transfer (JPG/PNG/PDF)</span>
+                  <span class="font-label text-label-sm text-light-on-surface">Unggah Bukti Transfer (JPG/PNG/PDF)</span>
                   <div class="relative border border-dashed border-light-outline-variant rounded-sm bg-light-surface-container-low p-gutter-md text-center hover:border-light-primary-container transition-colors duration-state-change">
                     <input id="claimFile" type="file" accept=".jpg,.jpeg,.png,.pdf" onchange="onFilePicked(this)" required class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
                     <span class="material-symbols-outlined text-title-lg text-light-primary-container block mx-auto mb-gutter-xs" aria-hidden="true">cloud_upload</span>
-                    <p id="file-pick-label" class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">Pilih berkas foto/screenshot transfer atau PDF</p>
+                    <p id="file-pick-label" class="font-body text-body-sm text-light-on-surface">Pilih berkas foto/screenshot transfer atau PDF</p>
                   </div>
                 </label>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
                   <label class="flex flex-col gap-gutter-xs">
-                    <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Nominal Transfer (Rp)</span>
+                    <span class="font-label text-label-sm text-light-on-surface-variant">Nominal Transfer (Rp)</span>
                     <input id="claimAmount" type="text" inputmode="numeric" placeholder="contoh: 25.000.000" oninput="formatClaimAmount(this)" required class="w-full rounded-sm border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-mono text-mono-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary-container focus:ring-1 focus:ring-light-primary-container" />
                   </label>
                   <label class="flex flex-col gap-gutter-xs">
-                    <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Tanggal Transfer</span>
+                    <span class="font-label text-label-sm text-light-on-surface-variant">Tanggal Transfer</span>
                     <input id="claimDate" type="date" value="${todayYmd}" required class="w-full rounded-sm border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-mono text-mono-sm text-light-on-surface focus:border-light-primary-container focus:ring-1 focus:ring-light-primary-container" />
                   </label>
                 </div>
 
                 <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs">
-                  <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Catatan Pembayaran (Opsional)</span>
+                  <span class="font-label text-label-sm text-light-on-surface-variant">Catatan Pembayaran (Opsional)</span>
                   <input id="claimNotes" type="text" placeholder="Contoh: Termin 1 / Pelunasan Invoice" class="w-full rounded-sm border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary-container focus:ring-1 focus:ring-light-primary-container" />
                 </label>
 
                 <button id="claimSubmitBtn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-sm bg-light-primary-container text-light-on-primary font-label text-label-lg hover:bg-light-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary-container transition-colors duration-state-change">
                   <span class="material-symbols-outlined text-title-md" aria-hidden="true">upload_file</span>
-                  <span data-design-text-token="label-lg">Kirim Bukti Pembayaran</span>
+                  <span>Kirim Bukti Pembayaran</span>
                 </button>
               </form>`
           }
           ${claimsHtml}
         </section>
       `;
-    }
-
-    function selectProject(id) {
-      selectedId = Number(id);
-      renderList();
-      loadProjectDetail(selectedId);
     }
 
     function onFilePicked(input) {
@@ -975,111 +974,20 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       }
     }
 
-    function openInvoiceModal() {
-      if (!selectedDetail || !selectedDetail.project) return;
-      const p = selectedDetail.project;
-      const isPaid = p.payment_status === 'paid';
-      const cashbackRate = Number(p.client_cashback_percent) || 0;
-      const cashbackStatus = isPaid ? 'Siap Dicairkan' : 'Menunggu Pelunasan';
-      const clientName = p.client_name || (user && user.name) || 'Client';
-      const dateText = fmtDateLabel(getProjectDateYmd(p));
-
-      const body = document.getElementById('modal-invoice-body');
-      body.innerHTML = `
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md bg-light-surface-container-low p-gutter-md rounded-sm border border-light-outline-variant/50">
-          <div>
-            <span class="font-body text-body-sm text-light-on-surface-variant block" data-design-text-token="body-sm">Nomor Invoice</span>
-            <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">${esc(p.invoice_number || 'Tanpa No. Invoice')}</span>
-          </div>
-          <div class="sm:text-right">
-            <span class="font-body text-body-sm text-light-on-surface-variant block" data-design-text-token="body-sm">Status Pembayaran</span>
-            ${renderBadge(p.payment_status)}
-          </div>
-          <div>
-            <span class="font-body text-body-sm text-light-on-surface-variant block" data-design-text-token="body-sm">Ditagihkan Kepada</span>
-            <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">${esc(clientName)}</span>
-          </div>
-          <div class="sm:text-right">
-            <span class="font-body text-body-sm text-light-on-surface-variant block" data-design-text-token="body-sm">Tanggal Proyek</span>
-            <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">${esc(dateText)}</span>
-          </div>
-        </div>
-
-        <table class="w-full text-left border-collapse">
-          <thead>
-            <tr class="border-b border-light-outline-variant/60">
-              <th class="py-gutter-sm font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Komponen Tagihan &amp; Pajak</th>
-              <th class="py-gutter-sm font-label text-label-sm text-light-on-surface-variant">Tarif / Rumus</th>
-              <th class="py-gutter-sm font-label text-label-sm text-light-on-surface-variant text-right" data-design-text-token="label-sm">Nominal</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-light-outline-variant/40">
-            <tr>
-              <td class="py-gutter-sm font-body text-body-md text-light-on-surface">Nilai Pekerjaan</td>
-              <td class="py-gutter-sm font-body text-body-sm text-light-on-surface-variant">Utama</td>
-              <td class="py-gutter-sm font-mono text-mono-sm text-light-on-surface text-right tabular-nums">${rp(p.job_value)}</td>
-            </tr>
-            <tr>
-              <td class="py-gutter-sm font-body text-body-md text-light-on-surface">Fee Management</td>
-              <td class="py-gutter-sm font-body text-body-sm text-light-on-surface-variant">Jasa Manajemen</td>
-              <td class="py-gutter-sm font-mono text-mono-sm text-light-on-surface text-right tabular-nums">${rp(p.fee_management)}</td>
-            </tr>
-            <tr>
-              <td class="py-gutter-sm font-body text-body-md text-light-on-surface">Subtotal</td>
-              <td class="py-gutter-sm font-body text-body-sm text-light-on-surface-variant">Pekerjaan + Fee Mgt</td>
-              <td class="py-gutter-sm font-mono text-mono-sm text-light-on-surface text-right tabular-nums">${rp(p.subtotal_amount)}</td>
-            </tr>
-            <tr>
-              <td class="py-gutter-sm font-body text-body-md text-light-on-surface">DPP (Dasar Pengenaan Pajak)</td>
-              <td class="py-gutter-sm font-body text-body-sm text-light-on-surface-variant">11/12 &times; Subtotal</td>
-              <td class="py-gutter-sm font-mono text-mono-sm text-light-on-surface text-right tabular-nums">${rp(p.dpp_amount)}</td>
-            </tr>
-            <tr>
-              <td class="py-gutter-sm font-body text-body-md text-light-on-surface">PPN</td>
-              <td class="py-gutter-sm font-body text-body-sm text-light-on-surface-variant">${Number(p.ppn_percent) || 12}% &times; DPP</td>
-              <td class="py-gutter-sm font-mono text-mono-sm text-light-on-surface text-right tabular-nums">${rp(p.ppn_amount)}</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <div class="border-t border-light-outline-variant/60 pt-gutter-md flex flex-col gap-gutter-xs">
-          <div class="flex justify-between items-center">
-            <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Grand Total Tagihan</span>
-            <span class="font-headline text-headline-md text-light-primary-container tabular-nums" data-design-text-token="headline-md">${rp(p.grand_total)}</span>
-          </div>
-          <div class="flex justify-between items-center">
-            <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">PPh 22 (${Number(p.pph_percent) || 1.5}% &times; Subtotal)</span>
-            <span class="font-mono text-mono-md text-light-error tabular-nums" data-design-text-token="mono-md">- ${rp(p.pph_amount)}</span>
-          </div>
-          <div class="flex justify-between items-center pt-gutter-xs border-t border-light-outline-variant/40">
-            <span class="font-label text-label-lg text-light-on-surface">Netto Diterima Perusahaan</span>
-            <span class="font-mono text-mono-md text-light-on-surface font-semibold tabular-nums">${rp(p.netto_amount)}</span>
-          </div>
-          <div class="flex justify-between items-center pt-gutter-xs">
-            <span class="font-body text-body-sm text-light-secondary" data-design-text-token="body-sm">Komisi Cashback (${cashbackRate}% Fee Mgt) — ${cashbackStatus}</span>
-            <span class="font-mono text-mono-md text-light-secondary font-semibold tabular-nums" data-design-text-token="mono-md">${rp(p.client_cashback_amount)}</span>
-          </div>
-        </div>
-
-        ${p.invoice_pdf_url
-          ? `<div class="pt-gutter-sm border-t border-light-outline-variant/60 flex justify-end">
-              <a href="${esc(API_ROOT + p.invoice_pdf_url)}" target="_blank" rel="noopener" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-sm bg-light-primary-container text-light-on-primary font-label text-label-lg hover:bg-light-primary transition-colors duration-state-change">
-                <span class="material-symbols-outlined text-title-md" aria-hidden="true">picture_as_pdf</span>
-                <span>Lihat / Unduh PDF Invoice Resmi</span>
-              </a>
-            </div>`
-          : ''}
-      `;
-      document.getElementById('invoice-modal').hidden = false;
-    }
-
-    document.getElementById('btn-close-modal').addEventListener('click', () => {
-      document.getElementById('invoice-modal').hidden = true;
+    document.getElementById('btn-close-drawer').addEventListener('click', () => {
+      document.getElementById('detail-drawer').hidden = true;
     });
 
-    document.getElementById('invoice-modal').addEventListener('click', (e) => {
-      if (e.target.id === 'invoice-modal') {
-        document.getElementById('invoice-modal').hidden = true;
+    document.getElementById('detail-drawer').addEventListener('click', (e) => {
+      if (e.target.id === 'detail-drawer') {
+        document.getElementById('detail-drawer').hidden = true;
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const drawer = document.getElementById('detail-drawer');
+        if (drawer && !drawer.hidden) drawer.hidden = true;
       }
     });
 

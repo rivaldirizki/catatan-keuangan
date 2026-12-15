@@ -1225,3 +1225,17 @@ app.get('/admin', (req, res) => {
     res.status(404).send('Admin view file not found');
   }
 });
+
+// Return JSON (never HTML <!DOCTYPE>) for unmatched /api/* endpoints
+app.use('/api', (req, res) => {
+  res.status(404).json({ error: `Endpoint API tidak ditemukan: ${req.method} ${req.originalUrl}` });
+});
+
+// Global JSON error handler (catches multer upload limits/format errors, malformed JSON, etc.)
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  const status = err.status || err.statusCode || (err.name === 'MulterError' ? 400 : 500);
+  res.status(status).json({
+    error: err.message || 'Terjadi kesalahan pada server.'
+  });
+});

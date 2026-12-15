@@ -51,30 +51,25 @@ export async function runMigration() {
     throw err;
   }
 
-  console.log(`[Migration] Membuat database \`${database}\` jika belum ada...`);
-  await connection.query(`CREATE DATABASE IF NOT EXISTS \`${database}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`);
+  console.log(`[Migration] Memastikan database \`${database}\` siap digunakan...`);
+  try {
+    await connection.query(`CREATE DATABASE IF NOT EXISTS \`${database}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`);
+  } catch (dbErr) {
+    console.warn('[Migration Note] CREATE DATABASE dilewati:', dbErr.message);
+  }
   await connection.query(`USE \`${database}\`;`);
 
   const schemaPath = path.join(__dirname, 'schema.sql');
   const sql = fs.readFileSync(schemaPath, 'utf8');
 
   console.log('[Migration] Menjalankan skema tabel...');
-  await connection.query(sql);
-
-  console.log('[Migration] Memastikan kolom dan relasi termutakhir ada...');
   try {
-    await connection.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS company_id INT NULL AFTER family_id;');
-    await connection.query('ALTER TABLE wallets ADD COLUMN IF NOT EXISTS company_id INT NULL AFTER family_id;');
-    await connection.query("ALTER TABLE wallets MODIFY COLUMN scope ENUM('personal', 'family', 'company') DEFAULT 'personal';");
-    await connection.query('ALTER TABLE transactions ADD COLUMN IF NOT EXISTS company_id INT NULL AFTER family_id;');
-    await connection.query('ALTER TABLE transactions ADD COLUMN IF NOT EXISTS project_id INT NULL AFTER company_id;');
-    await connection.query("ALTER TABLE transactions MODIFY COLUMN scope ENUM('personal', 'family', 'company') DEFAULT 'personal';");
-    await connection.query('ALTER TABLE debts ADD COLUMN IF NOT EXISTS company_id INT NULL AFTER family_id;');
-    await connection.query('ALTER TABLE debts ADD COLUMN IF NOT EXISTS installments_count INT NOT NULL DEFAULT 1 AFTER remaining_amount;');
-    await connection.query("ALTER TABLE debts MODIFY COLUMN scope ENUM('personal', 'family', 'company') DEFAULT 'personal';");
-    await connection.query('ALTER TABLE transactions ADD COLUMN IF NOT EXISTS idempotency_key VARCHAR(64) NULL UNIQUE AFTER notes;');
-    await connection.query('ALTER TABLE debts ADD COLUMN IF NOT EXISTS idempotency_key VARCHAR(64) NULL UNIQUE AFTER notes;');
-    await connection.query('ALTER TABLE savings ADD COLUMN IF NOT EXISTS idempotency_key VARCHAR(64) NULL UNIQUE AFTER status;');
+    await connection.query(sql);
+  } catch (schemaErr) {
+    console.warn('[Migration Warning] Skema awal:', schemaErr.message);
+  }
+
+  try {
     await connection.query(`
       CREATE TABLE IF NOT EXISTS project_cashback_disbursements (
         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -94,9 +89,29 @@ export async function runMigration() {
         reviewed_at TIMESTAMP NULL DEFAULT NULL,
         review_notes TEXT NULL,
         transaction_id INT NULL DEFAULT NULL,
-        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_cb_project_status (project_id, status),
+        INDEX idx_cb_client_status (client_user_id, status)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     `);
+  } catch (cbErr) {
+    console.warn('[Migration Warning] Tabel project_cashback_disbursements:', cbErr.message);
+  }
+
+  console.log('[Migration] Memastikan kolom dan relasi termutakhir ada...');
+  try {
+    await connection.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS company_id INT NULL AFTER family_id;');
+    await connection.query('ALTER TABLE wallets ADD COLUMN IF NOT EXISTS company_id INT NULL AFTER family_id;');
+    await connection.query("ALTER TABLE wallets MODIFY COLUMN scope ENUM('personal', 'family', 'company') DEFAULT 'personal';");
+    await connection.query('ALTER TABLE transactions ADD COLUMN IF NOT EXISTS company_id INT NULL AFTER family_id;');
+    await connection.query('ALTER TABLE transactions ADD COLUMN IF NOT EXISTS project_id INT NULL AFTER company_id;');
+    await connection.query("ALTER TABLE transactions MODIFY COLUMN scope ENUM('personal', 'family', 'company') DEFAULT 'personal';");
+    await connection.query('ALTER TABLE debts ADD COLUMN IF NOT EXISTS company_id INT NULL AFTER family_id;');
+    await connection.query('ALTER TABLE debts ADD COLUMN IF NOT EXISTS installments_count INT NOT NULL DEFAULT 1 AFTER remaining_amount;');
+    await connection.query("ALTER TABLE debts MODIFY COLUMN scope ENUM('personal', 'family', 'company') DEFAULT 'personal';");
+    await connection.query('ALTER TABLE transactions ADD COLUMN IF NOT EXISTS idempotency_key VARCHAR(64) NULL UNIQUE AFTER notes;');
+    await connection.query('ALTER TABLE debts ADD COLUMN IF NOT EXISTS idempotency_key VARCHAR(64) NULL UNIQUE AFTER notes;');
+    await connection.query('ALTER TABLE savings ADD COLUMN IF NOT EXISTS idempotency_key VARCHAR(64) NULL UNIQUE AFTER status;');
   } catch (colErr) {
     console.warn('[Migration Warning] Penyesuaian kolom:', colErr.message);
   }

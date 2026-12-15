@@ -253,8 +253,8 @@ CREATE TABLE IF NOT EXISTS project_cashback_disbursements (
   review_notes TEXT NULL,
   transaction_id INT NULL DEFAULT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE,
-  FOREIGN KEY (client_user_id) REFERENCES users(id) ON DELETE CASCADE
+  INDEX idx_cb_project_status (project_id, status),
+  INDEX idx_cb_client_status (client_user_id, status)
 ) ENGINE=InnoDB;
 
 -- Seed Admin User (admin@gmail.com / alvian14)

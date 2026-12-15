@@ -25,7 +25,5 @@ CREATE TABLE IF NOT EXISTS `project_cashback_disbursements` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_cashback_ref` (`ref_code`),
   KEY `idx_cb_project_status` (`project_id`, `status`),
-  KEY `idx_cb_client_status` (`client_user_id`, `status`),
-  CONSTRAINT `fk_cb_project` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_cb_client` FOREIGN KEY (`client_user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+  KEY `idx_cb_client_status` (`client_user_id`, `status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

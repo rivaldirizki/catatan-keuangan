@@ -195,6 +195,32 @@ export async function getPool() {
           );
         `);
       } catch (_) {}
+      try {
+        await initConn.query(`
+          CREATE TABLE IF NOT EXISTS project_cashback_disbursements (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            ref_code VARCHAR(40) NOT NULL UNIQUE,
+            project_id INT NOT NULL,
+            company_id INT NOT NULL,
+            client_user_id INT NOT NULL,
+            amount BIGINT NOT NULL,
+            bank_name VARCHAR(80) NOT NULL,
+            account_number VARCHAR(60) NOT NULL,
+            account_name VARCHAR(150) NOT NULL,
+            notes TEXT NULL,
+            status ENUM('requested','disbursed','rejected') NOT NULL DEFAULT 'requested',
+            proof_url VARCHAR(500) NULL DEFAULT NULL,
+            paid_date DATE NULL DEFAULT NULL,
+            reviewed_by INT NULL DEFAULT NULL,
+            reviewed_at TIMESTAMP NULL DEFAULT NULL,
+            review_notes TEXT NULL,
+            transaction_id INT NULL DEFAULT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            INDEX idx_cb_project_status (project_id, status),
+            INDEX idx_cb_client_status (client_user_id, status)
+          ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+        `);
+      } catch (_) {}
       await initConn.end();
 
       pool = mysql.createPool(DB_CONFIG);

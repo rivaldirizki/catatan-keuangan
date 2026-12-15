@@ -1,6 +1,65 @@
 import { db } from '../config/database.js';
 import { getWibDateString } from '../utils/wib_date.js';
 
+let cashbackTableEnsured = false;
+
+async function ensureCashbackTable() {
+  if (cashbackTableEnsured) return;
+  try {
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS project_cashback_disbursements (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        ref_code VARCHAR(40) NOT NULL UNIQUE,
+        project_id INT NOT NULL,
+        company_id INT NOT NULL,
+        client_user_id INT NOT NULL,
+        amount BIGINT NOT NULL,
+        bank_name VARCHAR(80) NOT NULL,
+        account_number VARCHAR(60) NOT NULL,
+        account_name VARCHAR(150) NOT NULL,
+        notes TEXT NULL,
+        status ENUM('requested','disbursed','rejected') NOT NULL DEFAULT 'requested',
+        proof_url VARCHAR(500) NULL DEFAULT NULL,
+        paid_date DATE NULL DEFAULT NULL,
+        reviewed_by INT NULL DEFAULT NULL,
+        reviewed_at TIMESTAMP NULL DEFAULT NULL,
+        review_notes TEXT NULL,
+        transaction_id INT NULL DEFAULT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_cb_project_status (project_id, status),
+        INDEX idx_cb_client_status (client_user_id, status)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+    cashbackTableEnsured = true;
+  } catch (err) {
+    console.warn('[Cashback] ensureCashbackTable note:', err.message);
+  }
+}
+
+async function safeQueryDisbursements(sql, params = []) {
+  await ensureCashbackTable();
+  try {
+    const rows = await db.query(sql, params);
+    return rows || [];
+  } catch (err) {
+    console.warn('[Cashback] query fallback:', err.message);
+    return [];
+  }
+}
+
+function toYmd(val, fallback = '') {
+  if (!val) return fallback;
+  if (val instanceof Date) {
+    if (Number.isNaN(val.getTime())) return fallback;
+    return val.toISOString().split('T')[0];
+  }
+  const str = String(val).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(str)) return str.slice(0, 10);
+  const parsed = new Date(str);
+  if (!Number.isNaN(parsed.getTime())) return parsed.toISOString().split('T')[0];
+  return fallback;
+}
+
 function calculateProjectFinancials(data = {}) {
   const hasJobValue = data.job_value !== undefined && data.job_value !== null && Number(data.job_value) > 0;
   if (hasJobValue) {
@@ -294,7 +353,7 @@ export const ProjectService = {
       ),
       db.query('SELECT * FROM project_documents WHERE project_id = ? ORDER BY id DESC', [projectId]),
       db.query('SELECT * FROM project_payment_claims WHERE project_id = ? ORDER BY id DESC', [projectId]),
-      db.query('SELECT * FROM project_cashback_disbursements WHERE project_id = ? ORDER BY id DESC', [projectId])
+      safeQueryDisbursements('SELECT * FROM project_cashback_disbursements WHERE project_id = ? ORDER BY id DESC', [projectId])
     ]);
 
     return {
@@ -682,7 +741,7 @@ export const ProjectService = {
       ),
       db.query('SELECT * FROM project_documents WHERE project_id = ? ORDER BY id DESC', [projectId]),
       db.query('SELECT * FROM project_payment_claims WHERE project_id = ? ORDER BY id DESC', [projectId]),
-      db.query('SELECT * FROM project_cashback_disbursements WHERE project_id = ? ORDER BY id DESC', [projectId])
+      safeQueryDisbursements('SELECT * FROM project_cashback_disbursements WHERE project_id = ? ORDER BY id DESC', [projectId])
     ]);
 
     // Client only sees payment inflows (income) and explicit client-facing outflows (e.g. cashback)
@@ -834,7 +893,7 @@ export const ProjectService = {
   async getClientCashbackHistory(clientUserId) {
     const [rawProjects, disbursements, userRows] = await Promise.all([
       db.query('SELECT * FROM projects WHERE client_user_id = ? ORDER BY id DESC', [clientUserId]),
-      db.query('SELECT * FROM project_cashback_disbursements WHERE client_user_id = ? ORDER BY id DESC', [clientUserId]),
+      safeQueryDisbursements('SELECT * FROM project_cashback_disbursements WHERE client_user_id = ? ORDER BY id DESC', [clientUserId]),
       db.query('SELECT id, name, email FROM users WHERE id = ?', [clientUserId])
     ]);
 
@@ -905,8 +964,8 @@ export const ProjectService = {
       }
 
       const rawDate = (d && d.created_at) || p.start_date || p.created_at || getWibDateString();
-      const dateStr = String(rawDate).split('T')[0];
-      const yearStr = (dateStr.slice(0, 4) || getWibDateString().slice(0, 4));
+      const dateStr = toYmd(rawDate, getWibDateString());
+      const yearStr = dateStr.slice(0, 4) || getWibDateString().slice(0, 4);
       const refCode = d && d.ref_code
         ? d.ref_code
         : `CB-${yearStr}-${String(p.id).padStart(3, '0')}`;
@@ -930,7 +989,7 @@ export const ProjectService = {
         cashback_percent: p.client_cashback_percent,
         status: statusLabel,
         disbursement_status: d ? d.status : null,
-        paid_date: d && d.paid_date ? String(d.paid_date).split('T')[0] : null,
+        paid_date: d && d.paid_date ? toYmd(d.paid_date, null) : null,
         proof_url: d && d.proof_url ? d.proof_url : null,
         notes: d && d.notes ? d.notes : '',
         review_notes: d && d.review_notes ? d.review_notes : '',
@@ -971,6 +1030,7 @@ export const ProjectService = {
       throw new Error('Nama bank, nomor rekening, dan nama pemilik rekening wajib diisi');
     }
 
+    await ensureCashbackTable();
     return await db.transaction(async (trx) => {
       const [projRows, existingDisbs] = await Promise.all([
         trx.query('SELECT * FROM projects WHERE client_user_id = ?', [clientUserId]),
@@ -1038,6 +1098,7 @@ export const ProjectService = {
   },
 
   async approveCashbackDisbursement(companyId, reviewerUserId, projectId, disbId, { wallet_id = null, transfer_date = null, proof_url = null, review_notes = '' } = {}) {
+    await ensureCashbackTable();
     return await db.transaction(async (trx) => {
       const disbRows = await trx.query(
         'SELECT * FROM project_cashback_disbursements WHERE id = ? AND project_id = ? AND company_id = ?',
@@ -1104,6 +1165,7 @@ export const ProjectService = {
   },
 
   async rejectCashbackDisbursement(companyId, reviewerUserId, projectId, disbId, { review_notes = '' } = {}) {
+    await ensureCashbackTable();
     const disbRows = await db.query(
       'SELECT * FROM project_cashback_disbursements WHERE id = ? AND project_id = ? AND company_id = ?',
       [disbId, projectId, companyId]

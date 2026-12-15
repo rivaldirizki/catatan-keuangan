@@ -120,18 +120,18 @@ globalThis.tailwind.config = {
         'mono': ['"JetBrains Mono"', 'monospace'],
       },
       fontSize: {
-        'display-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '700' }],
-        'display-lg-mobile': ['22px', { lineHeight: '28px', letterSpacing: '-0.4px', fontWeight: '700' }],
-        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
-        'headline-md': ['17px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
-        'title-lg': ['15px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
-        'title-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
-        'body-md': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
-        'body-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
-        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
-        'label-sm': ['11px', { lineHeight: '15px', letterSpacing: '0.2px', fontWeight: '500' }],
-        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
-        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'display-lg': ['21px', { lineHeight: '28px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'display-lg-mobile': ['18px', { lineHeight: '24px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['15px', { lineHeight: '21px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['13.5px', { lineHeight: '19px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['12.5px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['12px', { lineHeight: '17px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['10.5px', { lineHeight: '15px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['12px', { lineHeight: '17px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['10.5px', { lineHeight: '14px', letterSpacing: '0.15px', fontWeight: '500' }],
+        'mono-md': ['12px', { lineHeight: '17px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['10.5px', { lineHeight: '15px', letterSpacing: '0px', fontWeight: '400' }],
       },
       transitionDuration: {
         'state-change': '120ms',
@@ -160,7 +160,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     [hidden] { display: none !important; }
   </style>
 </head>
-<body class="bg-light-surface text-light-on-surface font-body antialiased">
+<body class="bg-light-surface text-light-on-surface font-body text-body-md antialiased">
 
   <!-- LOGIN VIEW -->
   <div id="loginView" class="min-h-screen flex items-center justify-center px-gutter-lg py-section bg-light-surface">

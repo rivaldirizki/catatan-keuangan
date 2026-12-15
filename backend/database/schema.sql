@@ -233,6 +233,30 @@ CREATE TABLE IF NOT EXISTS user_device_tokens (
   INDEX idx_user_tokens (user_id)
 ) ENGINE=InnoDB;
 
+-- 14. Client Cashback Disbursements Table
+CREATE TABLE IF NOT EXISTS project_cashback_disbursements (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  ref_code VARCHAR(40) NOT NULL UNIQUE,
+  project_id INT NOT NULL,
+  company_id INT NOT NULL,
+  client_user_id INT NOT NULL,
+  amount BIGINT NOT NULL,
+  bank_name VARCHAR(80) NOT NULL,
+  account_number VARCHAR(60) NOT NULL,
+  account_name VARCHAR(150) NOT NULL,
+  notes TEXT NULL,
+  status ENUM('requested', 'disbursed', 'rejected') NOT NULL DEFAULT 'requested',
+  proof_url VARCHAR(500) NULL DEFAULT NULL,
+  paid_date DATE NULL DEFAULT NULL,
+  reviewed_by INT NULL DEFAULT NULL,
+  reviewed_at TIMESTAMP NULL DEFAULT NULL,
+  review_notes TEXT NULL,
+  transaction_id INT NULL DEFAULT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE,
+  FOREIGN KEY (client_user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 -- Seed Admin User (admin@gmail.com / alvian14)
 INSERT INTO users (id, name, email, password_hash, role, family_id)
 VALUES (1, 'Admin Finance', 'admin@gmail.com', 'a1b2c3d4e5f67890:51bfa9b7929491be078f2da9091ab9351c8c19546d6b738e383b86f9e26d5d8792ea6f3fd4f9f88a1216cf1199b216f2781d6c87e2b337c6756565cd95b76e1e', 'admin', NULL)

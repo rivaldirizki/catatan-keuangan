@@ -242,5 +242,54 @@ describe('Company Overhaul Test Suite', () => {
       }),
       /sudah tercatat/i
     );
+
+    // Cashback History: project is paid so cashback (2,000,000) is Siap Dicairkan
+    let cbHist = await ProjectService.getClientCashbackHistory(clientA.user.id);
+    assert.equal(cbHist.summary.ready_amount, 2000000);
+    assert.equal(cbHist.records.length, 1);
+    assert.equal(cbHist.records[0].status, 'Siap Dicairkan');
+
+    // Client requests cashback disbursement
+    const reqCb = await ProjectService.requestCashbackDisbursement(clientA.user.id, {
+      project_ids: [proj.id],
+      bank_name: 'BCA',
+      account_number: '1234564821',
+      account_name: 'Client Portal User'
+    });
+    assert.equal(reqCb.requested_count, 1);
+    assert.equal(reqCb.total_amount, 2000000);
+
+    cbHist = await ProjectService.getClientCashbackHistory(clientA.user.id);
+    assert.equal(cbHist.summary.ready_amount, 0);
+    assert.equal(cbHist.summary.processing_amount, 2000000);
+    assert.equal(cbHist.records[0].status, 'Sedang Diproses');
+    assert.equal(cbHist.records[0].bank_display, 'BCA •••• 4821');
+
+    // Duplicate request is rejected
+    await assert.rejects(
+      () => ProjectService.requestCashbackDisbursement(clientA.user.id, {
+        project_ids: [proj.id],
+        bank_name: 'BCA',
+        account_number: '1234564821',
+        account_name: 'Client Portal User'
+      }),
+      /sudah diajukan/i
+    );
+
+    // Company approves & disburses cashback -> records client-visible expense & updates status to Sudah Dicairkan
+    const disbId = reqCb.records[0].id;
+    const disbAcc = await ProjectService.approveCashbackDisbursement(comp.id, owner.user.id, proj.id, disbId, {
+      wallet_id: compWallets[0].id,
+      transfer_date: '2026-12-15',
+      proof_url: '/uploads/project-docs/cb-tf.jpg'
+    });
+    assert.equal(disbAcc.status, 'disbursed');
+
+    cbHist = await ProjectService.getClientCashbackHistory(clientA.user.id);
+    assert.equal(cbHist.summary.disbursed_amount, 2000000);
+    assert.equal(cbHist.summary.disbursed_count, 1);
+    assert.equal(cbHist.records[0].status, 'Sudah Dicairkan');
+    assert.equal(cbHist.records[0].paid_date, '2026-12-15');
+    assert.equal(cbHist.records[0].proof_url, '/uploads/project-docs/cb-tf.jpg');
   });
 });

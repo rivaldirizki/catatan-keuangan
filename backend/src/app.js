@@ -583,6 +583,40 @@ app.post('/api/v1/projects/:id/payment-claims/:claimId/reject', authenticateJWT,
   }
 });
 
+app.post('/api/v1/projects/:id/cashback-disbursements/:disbId/approve', authenticateJWT, async (req, res) => {
+  try {
+    const user = await AuthService.getUserById(req.user.id);
+    if (!user || !user.company_id) return res.status(400).json({ error: 'Pengguna belum terhubung ke perusahaan' });
+    const result = await ProjectService.approveCashbackDisbursement(
+      user.company_id,
+      user.id,
+      Number(req.params.id),
+      Number(req.params.disbId),
+      req.body || {}
+    );
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.post('/api/v1/projects/:id/cashback-disbursements/:disbId/reject', authenticateJWT, async (req, res) => {
+  try {
+    const user = await AuthService.getUserById(req.user.id);
+    if (!user || !user.company_id) return res.status(400).json({ error: 'Pengguna belum terhubung ke perusahaan' });
+    const result = await ProjectService.rejectCashbackDisbursement(
+      user.company_id,
+      user.id,
+      Number(req.params.id),
+      Number(req.params.disbId),
+      req.body || {}
+    );
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
 // ======================= COMPANY CLIENTS MANAGEMENT =======================
 app.get('/api/v1/company/clients', authenticateJWT, async (req, res) => {
   try {
@@ -650,6 +684,24 @@ app.post('/api/v1/client/projects/:id/payment-claims', authenticateJWT, requireC
   try {
     const claim = await ProjectService.submitPaymentClaim(req.user.id, Number(req.params.id), req.body);
     res.status(201).json(claim);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.get('/api/v1/client/cashback', authenticateJWT, requireClient, async (req, res) => {
+  try {
+    const data = await ProjectService.getClientCashbackHistory(req.user.id);
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/v1/client/cashback/disbursements', authenticateJWT, requireClient, async (req, res) => {
+  try {
+    const result = await ProjectService.requestCashbackDisbursement(req.user.id, req.body || {});
+    res.status(201).json(result);
   } catch (err) {
     res.status(400).json({ error: err.message });
   }

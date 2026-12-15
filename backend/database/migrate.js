@@ -75,6 +75,28 @@ export async function runMigration() {
     await connection.query('ALTER TABLE transactions ADD COLUMN IF NOT EXISTS idempotency_key VARCHAR(64) NULL UNIQUE AFTER notes;');
     await connection.query('ALTER TABLE debts ADD COLUMN IF NOT EXISTS idempotency_key VARCHAR(64) NULL UNIQUE AFTER notes;');
     await connection.query('ALTER TABLE savings ADD COLUMN IF NOT EXISTS idempotency_key VARCHAR(64) NULL UNIQUE AFTER status;');
+    await connection.query(`
+      CREATE TABLE IF NOT EXISTS project_cashback_disbursements (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        ref_code VARCHAR(40) NOT NULL UNIQUE,
+        project_id INT NOT NULL,
+        company_id INT NOT NULL,
+        client_user_id INT NOT NULL,
+        amount BIGINT NOT NULL,
+        bank_name VARCHAR(80) NOT NULL,
+        account_number VARCHAR(60) NOT NULL,
+        account_name VARCHAR(150) NOT NULL,
+        notes TEXT NULL,
+        status ENUM('requested','disbursed','rejected') NOT NULL DEFAULT 'requested',
+        proof_url VARCHAR(500) NULL DEFAULT NULL,
+        paid_date DATE NULL DEFAULT NULL,
+        reviewed_by INT NULL DEFAULT NULL,
+        reviewed_at TIMESTAMP NULL DEFAULT NULL,
+        review_notes TEXT NULL,
+        transaction_id INT NULL DEFAULT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    `);
   } catch (colErr) {
     console.warn('[Migration Warning] Penyesuaian kolom:', colErr.message);
   }

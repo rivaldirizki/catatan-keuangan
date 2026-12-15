@@ -201,10 +201,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     <!-- Top App Header -->
     <header class="bg-light-surface-container-lowest/95 border-b border-light-outline-variant/60 sticky top-0 z-20 backdrop-blur-sm">
       <div class="max-w-[1200px] mx-auto px-page-margin py-gutter-md flex flex-wrap items-center justify-between gap-gutter-lg">
-        <div class="flex items-center gap-gutter-lg">
+        <div class="flex items-center gap-gutter-md flex-wrap">
           <img id="headerLogoImg" alt="LINC — Learning &amp; Innovation Network Center" class="h-8 w-auto object-contain" />
-          <span class="h-5 w-px bg-light-outline-variant" aria-hidden="true"></span>
-          <span class="font-label text-label-lg text-light-on-surface-variant" data-design-text-token="label-lg">Client Workspace</span>
+          <span class="hidden sm:inline-block h-5 w-px bg-light-outline-variant" aria-hidden="true"></span>
+          <span class="hidden sm:inline font-label text-label-lg text-light-on-surface-variant" data-design-text-token="label-lg">Client Workspace</span>
+          <nav class="flex items-center gap-gutter-xs bg-light-surface-container-low p-1 rounded-full border border-light-outline-variant/50" aria-label="Navigasi Portal Client">
+            <button id="nav-projects" type="button" onclick="switchView('projects')" class="px-gutter-md py-gutter-xs rounded-full font-label text-label-sm bg-light-primary-container text-light-on-primary transition-colors duration-state-change">Proyek &amp; Tagihan</button>
+            <button id="nav-cashback" type="button" onclick="switchView('cashback')" class="px-gutter-md py-gutter-xs rounded-full font-label text-label-sm text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">Riwayat Cashback</button>
+          </nav>
         </div>
 
         <div class="flex items-center gap-gutter-sm">
@@ -228,6 +232,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
     <!-- Main Workspace -->
     <main class="flex-1 max-w-[1200px] w-full mx-auto px-page-margin py-section flex flex-col gap-gutter-xl">
+      <!-- VIEW 1: PROYEK & TAGIHAN -->
+      <div id="view-projects" class="flex flex-col gap-gutter-xl">
       <!-- Page Title -->
       <section class="flex flex-col gap-gutter-xs">
         <h1 class="font-headline text-display-lg text-light-on-surface text-balance" data-design-text-token="display-lg">Proyek &amp; Tagihan Anda</h1>
@@ -258,9 +264,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </span>
         </article>
 
-        <article class="bg-light-surface-container-low border border-light-outline-variant/60 shadow-sm rounded px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+        <article role="button" tabindex="0" onclick="switchView('cashback')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();switchView('cashback')}" class="bg-light-surface-container-low border border-light-outline-variant/60 hover:border-light-primary-container/60 shadow-sm rounded px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md cursor-pointer transition-colors duration-state-change">
           <div class="min-w-0">
-            <h2 class="font-label text-label-sm text-light-on-surface-variant">Total Komisi Cashback</h2>
+            <div class="flex items-center gap-gutter-xs">
+              <h2 class="font-label text-label-sm text-light-on-surface-variant">Total Komisi Cashback</h2>
+              <span class="font-label text-label-sm text-light-primary-container">Riwayat &rarr;</span>
+            </div>
             <p id="kpi-cashback-value" class="font-headline text-headline-md text-light-primary-container tabular-nums mt-0.5">Rp 0</p>
             <p id="kpi-cashback-sub" class="font-body text-body-sm text-light-on-surface-variant tabular-nums truncate">Rp 0 siap cair • Rp 0 estimasi</p>
           </div>
@@ -330,7 +339,152 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Ubah kata kunci pencarian, rentang tanggal, atau filter status untuk melihat proyek lainnya.</p>
         </div>
       </section>
+      </div>
+
+      <!-- VIEW 2: RIWAYAT PENCAIRAN CASHBACK -->
+      <div id="view-cashback" hidden class="flex flex-col gap-gutter-xl">
+        <!-- Page Title & Contextual Action -->
+        <section class="flex flex-wrap items-end justify-between gap-gutter-lg">
+          <div class="flex flex-col gap-gutter-xs">
+            <a href="#projects" onclick="switchView('projects'); return false;" class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-light-primary-container hover:underline self-start" data-design-text-token="label-sm">
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">arrow_back</span>
+              <span>Kembali ke Proyek &amp; Tagihan</span>
+            </a>
+            <h1 class="font-headline text-display-lg text-light-on-surface text-balance" data-design-text-token="display-lg">Riwayat Pencairan Cashback</h1>
+            <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">Pantau status komisi cashback dari setiap proyek, ajukan pencairan dana, dan unduh bukti transfer resmi.</p>
+          </div>
+
+          <button id="btn-request-payout" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-sm bg-light-primary-container text-light-on-primary font-label text-label-lg hover:bg-light-primary disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">account_balance_wallet</span>
+            <span id="btn-request-payout-label" data-design-text-token="label-lg">Ajukan Pencairan (Rp 0)</span>
+          </button>
+        </section>
+
+        <!-- Compact KPI Summary Strip -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md items-stretch" aria-label="Ringkasan Komisi Cashback">
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-light-surface-container-low border border-light-outline-variant/60 shadow-sm rounded px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs min-w-0">
+              <h2 class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Siap Dicairkan</h2>
+              <p id="kpi-ready" class="font-headline text-headline-md text-light-primary-container tabular-nums" data-design-text-token="headline-md">Rp 0</p>
+              <p id="kpi-ready-sub" class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Dari 0 proyek berstatus Lunas</p>
+            </div>
+            <span class="w-8 h-8 rounded-sm bg-light-surface-container-lowest text-light-primary-container flex items-center justify-center shadow-sm shrink-0">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">account_balance_wallet</span>
+            </span>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-light-surface-container-lowest border border-light-outline-variant/60 shadow-sm rounded px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs min-w-0">
+              <h2 class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Menunggu Pelunasan</h2>
+              <p id="kpi-pending" class="font-headline text-headline-md text-light-on-surface tabular-nums" data-design-text-token="headline-md">Rp 0</p>
+              <p id="kpi-pending-sub" class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Dari 0 proyek aktif berjalan</p>
+            </div>
+            <span class="w-8 h-8 rounded-sm bg-light-surface-container-low text-light-secondary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">schedule</span>
+            </span>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-light-surface-container-lowest border border-light-outline-variant/60 shadow-sm rounded px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs min-w-0">
+              <h2 class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Sudah Dicairkan</h2>
+              <p id="kpi-disbursed" class="font-headline text-headline-md text-light-on-surface tabular-nums" data-design-text-token="headline-md">Rp 0</p>
+              <p id="kpi-disbursed-sub" class="font-body text-body-sm text-light-on-surface-variant truncate" data-design-text-token="body-sm">0 pencairan selesai</p>
+            </div>
+            <span class="w-8 h-8 rounded-sm bg-success-container text-on-success-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">verified</span>
+            </span>
+          </article>
+        </section>
+
+        <!-- Filter Bar -->
+        <section class="bg-light-surface-container-lowest border border-light-outline-variant/60 shadow-sm rounded p-gutter-lg" aria-label="Filter Riwayat Cashback">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-md items-end">
+            <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="md:col-span-5 flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Cari Referensi, Proyek, atau Invoice</span>
+              <div class="relative flex items-center">
+                <span class="material-symbols-outlined text-title-md text-light-on-surface-variant absolute left-gutter-md pointer-events-none" aria-hidden="true">search</span>
+                <input id="cb-search" type="search" placeholder="Ketik CB-..., INV-..., atau nama proyek" class="w-full rounded-sm border border-light-outline-variant bg-light-surface-container-lowest pl-10 pr-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary-container focus:ring-1 focus:ring-light-primary-container" />
+              </div>
+            </label>
+
+            <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="md:col-span-2 flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Dari Tanggal</span>
+              <input id="cb-date-start" type="date" class="w-full rounded-sm border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-mono text-mono-sm text-light-on-surface focus:border-light-primary-container focus:ring-1 focus:ring-light-primary-container" />
+            </label>
+
+            <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="md:col-span-2 flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Sampai Tanggal</span>
+              <input id="cb-date-end" type="date" class="w-full rounded-sm border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-mono text-mono-sm text-light-on-surface focus:border-light-primary-container focus:ring-1 focus:ring-light-primary-container" />
+            </label>
+
+            <label class="md:col-span-2 flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Status Pencairan</span>
+              <select id="cb-status" class="w-full rounded-sm border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-light-primary-container focus:ring-1 focus:ring-light-primary-container">
+                <option value="all">Semua Status</option>
+                <option value="Sudah Dicairkan">Sudah Dicairkan</option>
+                <option value="Sedang Diproses">Sedang Diproses</option>
+                <option value="Siap Dicairkan">Siap Dicairkan</option>
+                <option value="Menunggu Pelunasan">Menunggu Pelunasan</option>
+              </select>
+            </label>
+
+            <div class="md:col-span-1 flex justify-end">
+              <button id="cb-reset" type="button" class="w-full px-gutter-md py-gutter-sm rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant font-label text-label-sm hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change">
+                <span data-design-text-token="label-sm">Reset</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Cashback Disbursement Table -->
+        <section class="bg-light-surface-container-lowest border border-light-outline-variant/60 shadow-sm rounded overflow-hidden flex flex-col">
+          <div class="px-gutter-xl py-gutter-lg border-b border-light-outline-variant/60 flex items-center justify-between gap-gutter-md">
+            <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Daftar Transaksi &amp; Komisi Cashback</h2>
+            <span id="cb-count-label" class="font-label text-label-sm text-light-on-surface-variant tabular-nums" data-design-text-token="label-sm">Memuat data...</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-light-surface-container-low/60 border-b border-light-outline-variant/60">
+                  <th class="px-gutter-xl py-gutter-md font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Ref &amp; Tanggal</th>
+                  <th class="px-gutter-lg py-gutter-md font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Proyek &amp; Invoice</th>
+                  <th class="px-gutter-lg py-gutter-md font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Rekening Tujuan</th>
+                  <th class="px-gutter-lg py-gutter-md font-label text-label-sm text-light-on-surface-variant text-right" data-design-text-token="label-sm">Nominal Cashback</th>
+                  <th class="px-gutter-lg py-gutter-md font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Status</th>
+                  <th class="px-gutter-xl py-gutter-md font-label text-label-sm text-light-on-surface-variant text-right" data-design-text-token="label-sm">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="cb-table-body" class="divide-y divide-light-outline-variant/40">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <div id="cb-empty" hidden class="p-gutter-xl text-center flex flex-col items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-headline-lg text-light-on-surface-variant" aria-hidden="true">search_off</span>
+            <p class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Tidak ada data cashback yang cocok</p>
+            <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Ubah kata kunci pencarian, rentang tanggal, atau status pencairan.</p>
+          </div>
+        </section>
+      </div>
     </main>
+  </div>
+
+  <!-- Cashback Receipt / Payout Request Modal -->
+  <div id="cb-modal" hidden class="fixed inset-0 z-50 flex items-center justify-center bg-light-scrim/40 p-gutter-lg" role="dialog" aria-modal="true" aria-labelledby="cb-modal-title">
+    <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md max-w-md w-full p-gutter-xl flex flex-col gap-gutter-lg shadow-2xl">
+      <div class="flex items-start justify-between gap-gutter-md border-b border-light-outline-variant/60 pb-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <span id="cb-modal-ref" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm"></span>
+          <h2 id="cb-modal-title" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md"></h2>
+        </div>
+        <button id="cb-modal-close" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Tutup modal" class="inline-flex items-center justify-center w-9 h-9 rounded-sm bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container-low">
+          <span class="material-symbols-outlined text-title-md">close</span>
+        </button>
+      </div>
+      <div id="cb-modal-body" class="flex flex-col gap-gutter-md"></div>
+    </div>
   </div>
 
   <!-- Slide-Over Detail Drawer -->
@@ -373,6 +527,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     let selectedId = null;
     let selectedDetail = null;
     let isOpeningDetail = false;
+    let activeView = (window.location.hash === '#cashback' || new URLSearchParams(window.location.search).get('view') === 'cashback') ? 'cashback' : 'projects';
+    let cashbackSummary = null;
+    let cashbackRecords = [];
+    let cbRequestProjectIds = [];
 
     const rp = (n) => 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID');
 
@@ -464,10 +622,40 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         document.getElementById('userInitials').textContent = getInitials(user.name);
         document.getElementById('userNameText').textContent = user.name || 'Client';
         document.getElementById('userEmailText').textContent = user.email || '';
-        loadProjects(true);
+        switchView(activeView, true);
       } else {
         loginView.hidden = false;
         appView.hidden = true;
+      }
+    }
+
+    function switchView(view, forceLoad = false) {
+      activeView = view === 'cashback' ? 'cashback' : 'projects';
+      const vProj = document.getElementById('view-projects');
+      const vCb = document.getElementById('view-cashback');
+      const navProj = document.getElementById('nav-projects');
+      const navCb = document.getElementById('nav-cashback');
+      const drawer = document.getElementById('detail-drawer');
+      if (drawer && activeView === 'cashback') drawer.hidden = true;
+
+      if (vProj) vProj.hidden = activeView !== 'projects';
+      if (vCb) vCb.hidden = activeView !== 'cashback';
+
+      const activeCls = 'px-gutter-md py-gutter-xs rounded-full font-label text-label-sm bg-light-primary-container text-light-on-primary transition-colors duration-state-change';
+      const idleCls = 'px-gutter-md py-gutter-xs rounded-full font-label text-label-sm text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change';
+      if (navProj) navProj.className = activeView === 'projects' ? activeCls : idleCls;
+      if (navCb) navCb.className = activeView === 'cashback' ? activeCls : idleCls;
+
+      if (window.location.hash !== '#' + activeView) {
+        history.replaceState(null, '', '#' + activeView);
+      }
+
+      if (token && user) {
+        if (activeView === 'cashback') {
+          loadCashbackHistory();
+        } else if (forceLoad || allProjects.length === 0) {
+          loadProjects(true);
+        }
       }
     }
 
@@ -507,11 +695,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       token = '';
       user = null;
       allProjects = [];
+      cashbackRecords = [];
+      cashbackSummary = null;
       selectedId = null;
       selectedDetail = null;
       localStorage.removeItem('linc_client_token');
       localStorage.removeItem('linc_client_user');
       document.getElementById('detail-drawer').hidden = true;
+      document.getElementById('cb-modal').hidden = true;
       renderAuth();
     });
 
@@ -988,6 +1179,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       if (e.key === 'Escape') {
         const drawer = document.getElementById('detail-drawer');
         if (drawer && !drawer.hidden) drawer.hidden = true;
+        const cbModal = document.getElementById('cb-modal');
+        if (cbModal && !cbModal.hidden) cbModal.hidden = true;
       }
     });
 
@@ -1005,9 +1198,275 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       renderList();
     });
 
+    // ======================= RIWAYAT PENCAIRAN CASHBACK =======================
+    function renderCashbackStatusBadge(status) {
+      if (status === 'Sudah Dicairkan') {
+        return `<span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm whitespace-nowrap"><span class="material-symbols-outlined text-body-md" aria-hidden="true">check_circle</span><span data-design-text-token="label-sm">Sudah Dicairkan</span></span>`;
+      }
+      if (status === 'Sedang Diproses') {
+        return `<span data-component-id="badge-info" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container/30 text-light-on-secondary-container font-label text-label-sm whitespace-nowrap"><span class="material-symbols-outlined text-body-md" aria-hidden="true">sync</span><span data-design-text-token="label-sm">Sedang Diproses</span></span>`;
+      }
+      if (status === 'Siap Dicairkan') {
+        return `<span data-component-id="badge-info" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container text-light-primary-container font-label text-label-sm whitespace-nowrap"><span class="material-symbols-outlined text-body-md" aria-hidden="true">account_balance_wallet</span><span data-design-text-token="label-sm">Siap Dicairkan</span></span>`;
+      }
+      return `<span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm whitespace-nowrap"><span class="material-symbols-outlined text-body-md" aria-hidden="true">schedule</span><span data-design-text-token="label-sm">Menunggu Pelunasan</span></span>`;
+    }
+
+    async function loadCashbackHistory() {
+      try {
+        const data = await apiFetch('/client/cashback');
+        cashbackSummary = data.summary || {};
+        cashbackRecords = data.records || [];
+        updateCashbackKpis();
+        renderCashbackTable();
+      } catch (err) {
+        if (err.message && err.message.toLowerCase().includes('unauthorized')) {
+          document.getElementById('logoutBtn').click();
+        }
+      }
+    }
+
+    function updateCashbackKpis() {
+      const s = cashbackSummary || {};
+      const readyAmt = Number(s.ready_amount) || 0;
+      const readyCount = Number(s.ready_count) || 0;
+      const pendingAmt = Number(s.pending_amount) || 0;
+      const pendingCount = Number(s.pending_count) || 0;
+      const processingCount = Number(s.processing_count) || 0;
+      const disbursedAmt = Number(s.disbursed_amount) || 0;
+      const disbursedCount = Number(s.disbursed_count) || 0;
+
+      document.getElementById('kpi-ready').textContent = rp(readyAmt);
+      document.getElementById('kpi-ready-sub').textContent = `Dari ${readyCount} proyek berstatus Lunas`;
+      document.getElementById('kpi-pending').textContent = rp(pendingAmt);
+      document.getElementById('kpi-pending-sub').textContent = processingCount > 0
+        ? `${pendingCount} tunggu lunas • ${processingCount} diproses`
+        : `Dari ${pendingCount} proyek aktif berjalan`;
+      document.getElementById('kpi-disbursed').textContent = rp(disbursedAmt);
+      document.getElementById('kpi-disbursed-sub').textContent = disbursedCount > 0
+        ? `${s.last_bank_label || ''} (${disbursedCount} pencairan)`.trim()
+        : 'Belum ada pencairan selesai';
+
+      const btn = document.getElementById('btn-request-payout');
+      const lbl = document.getElementById('btn-request-payout-label');
+      if (readyAmt > 0) {
+        lbl.textContent = `Ajukan Pencairan (${rp(readyAmt)})`;
+        btn.disabled = false;
+      } else if (processingCount > 0) {
+        lbl.textContent = `Menunggu Transfer (${rp(Number(s.processing_amount) || 0)})`;
+        btn.disabled = true;
+      } else {
+        lbl.textContent = 'Belum Ada Cashback Siap Cair';
+        btn.disabled = true;
+      }
+    }
+
+    function renderCashbackTable() {
+      const q = document.getElementById('cb-search').value.trim().toLowerCase();
+      const start = document.getElementById('cb-date-start').value;
+      const end = document.getElementById('cb-date-end').value;
+      const status = document.getElementById('cb-status').value;
+
+      const filtered = cashbackRecords.filter(r => {
+        const hay = `${r.ref_code || ''} ${r.project_name || ''} ${r.invoice_number || ''}`.toLowerCase();
+        const matchQ = !q || hay.includes(q);
+        const matchStatus = status === 'all' || r.status === status;
+        const matchStart = !start || (r.date && r.date >= start);
+        const matchEnd = !end || (r.date && r.date <= end);
+        return matchQ && matchStatus && matchStart && matchEnd;
+      });
+
+      document.getElementById('cb-count-label').textContent = `Menampilkan ${filtered.length} data`;
+      const tbody = document.getElementById('cb-table-body');
+      const empty = document.getElementById('cb-empty');
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        empty.hidden = false;
+        return;
+      }
+      empty.hidden = true;
+
+      tbody.innerHTML = filtered.map(r => {
+        let actionBtn = `<span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Menunggu lunas</span>`;
+        if (r.status === 'Sudah Dicairkan') {
+          actionBtn = `<button type="button" onclick="openCashbackReceipt(${Number(r.project_id)})" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-primary-container font-label text-label-sm hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-body-md" aria-hidden="true">receipt</span><span data-design-text-token="label-sm">Bukti Transfer</span></button>`;
+        } else if (r.status === 'Sedang Diproses') {
+          actionBtn = `<button type="button" onclick="openCashbackReceipt(${Number(r.project_id)})" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-secondary font-label text-label-sm hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-body-md" aria-hidden="true">visibility</span><span data-design-text-token="label-sm">Detail Pengajuan</span></button>`;
+        } else if (r.status === 'Siap Dicairkan') {
+          actionBtn = `<button type="button" onclick="openPayoutRequestModal([${Number(r.project_id)}])" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-sm bg-light-primary-container text-light-on-primary font-label text-label-sm hover:bg-light-primary"><span data-design-text-token="label-sm">Cairkan</span></button>`;
+        }
+
+        return `
+          <tr class="hover:bg-light-surface-container-low/40 transition-colors duration-state-change">
+            <td class="px-gutter-xl py-gutter-md">
+              <p class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">${esc(r.ref_code)}</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">${esc(fmtDateLabel(r.date))}</p>
+            </td>
+            <td class="px-gutter-lg py-gutter-md">
+              <p class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">${esc(r.project_name)}</p>
+              <p class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">${esc(r.invoice_number)}</p>
+            </td>
+            <td class="px-gutter-lg py-gutter-md">
+              <p class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">${esc(r.bank_display || 'Belum diatur')}</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">${esc(r.account_name || '-')}</p>
+            </td>
+            <td class="px-gutter-lg py-gutter-md text-right">
+              <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">${rp(r.amount)}</span>
+            </td>
+            <td class="px-gutter-lg py-gutter-md">${renderCashbackStatusBadge(r.status)}</td>
+            <td class="px-gutter-xl py-gutter-md text-right">${actionBtn}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openCashbackReceipt(projectId) {
+      const r = cashbackRecords.find(item => Number(item.project_id) === Number(projectId));
+      if (!r) return;
+      const isDisbursed = r.status === 'Sudah Dicairkan';
+      document.getElementById('cb-modal-ref').textContent = isDisbursed
+        ? `${r.ref_code} • Dicairkan ${fmtDateLabel(r.paid_date)}`
+        : `${r.ref_code} • Diajukan ${fmtDateLabel(r.date)}`;
+      document.getElementById('cb-modal-title').textContent = isDisbursed
+        ? 'Bukti Transfer Cashback'
+        : 'Detail Pengajuan Pencairan';
+      document.getElementById('cb-modal-body').innerHTML = `
+        <div class="bg-light-surface-container-low rounded-sm p-gutter-md border border-light-outline-variant/50 flex flex-col gap-gutter-sm">
+          <div class="flex justify-between gap-gutter-sm"><span class="font-body text-body-sm text-light-on-surface-variant">Proyek</span><span class="font-label text-label-sm text-light-on-surface text-right">${esc(r.project_name)}</span></div>
+          <div class="flex justify-between gap-gutter-sm"><span class="font-body text-body-sm text-light-on-surface-variant">Nomor Invoice</span><span class="font-mono text-mono-sm text-light-on-surface">${esc(r.invoice_number)}</span></div>
+          <div class="flex justify-between gap-gutter-sm"><span class="font-body text-body-sm text-light-on-surface-variant">Rekening Tujuan</span><span class="font-body text-body-sm text-light-on-surface text-right">${esc(r.bank_name)} ${esc(r.account_number)} (${esc(r.account_name)})</span></div>
+          ${r.notes ? `<div class="flex justify-between gap-gutter-sm"><span class="font-body text-body-sm text-light-on-surface-variant">Catatan</span><span class="font-body text-body-sm text-light-on-surface text-right">${esc(r.notes)}</span></div>` : ''}
+          ${r.review_notes ? `<div class="flex justify-between gap-gutter-sm"><span class="font-body text-body-sm text-light-on-surface-variant">Catatan Tim</span><span class="font-body text-body-sm text-light-on-surface text-right">${esc(r.review_notes)}</span></div>` : ''}
+          <div class="flex justify-between items-center pt-gutter-sm border-t border-light-outline-variant/60">
+            <span class="font-label text-label-lg text-light-on-surface">${isDisbursed ? 'Total Ditransfer' : 'Nominal Pengajuan'}</span>
+            <span class="font-headline text-headline-md text-light-primary-container tabular-nums">${rp(r.amount)}</span>
+          </div>
+        </div>
+        ${r.proof_url
+          ? `<a href="${esc(API_ROOT + r.proof_url)}" target="_blank" rel="noopener" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-sm bg-light-primary-container text-light-on-primary font-label text-label-lg hover:bg-light-primary transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">open_in_new</span>
+              <span>Lihat / Unduh Bukti Transfer</span>
+            </a>`
+          : (!isDisbursed
+              ? `<div class="p-gutter-sm rounded-sm bg-warning-container text-on-warning-container font-label text-label-sm">Pengajuan pencairan Anda sedang diproses oleh tim keuangan LiNC.</div>`
+              : '')}
+      `;
+      document.getElementById('cb-modal').hidden = false;
+    }
+
+    function openPayoutRequestModal(projectIds) {
+      const targets = cashbackRecords.filter(r => projectIds.includes(Number(r.project_id)) && r.can_disburse);
+      if (targets.length === 0) return;
+      cbRequestProjectIds = targets.map(t => Number(t.project_id));
+      const total = targets.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+      const defBank = (cashbackSummary && cashbackSummary.default_bank) || {};
+
+      document.getElementById('cb-modal-ref').textContent = `${targets.length} Proyek Siap Cair`;
+      document.getElementById('cb-modal-title').textContent = 'Ajukan Pencairan Cashback';
+      document.getElementById('cb-modal-body').innerHTML = `
+        <div class="bg-light-surface-container-low rounded-sm p-gutter-md border border-light-outline-variant/50 flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-light-on-surface-variant">Rincian Proyek (${targets.length})</span>
+          ${targets.map(t => `<div class="flex justify-between gap-gutter-sm text-body-sm"><span class="text-light-on-surface truncate">${esc(t.project_name)}</span><span class="font-mono text-light-on-surface tabular-nums shrink-0">${rp(t.amount)}</span></div>`).join('')}
+          <div class="flex justify-between items-center pt-gutter-xs mt-gutter-xs border-t border-light-outline-variant/60">
+            <span class="font-label text-label-lg text-light-on-surface">Total Pengajuan</span>
+            <span class="font-headline text-headline-md text-light-primary-container tabular-nums">${rp(total)}</span>
+          </div>
+        </div>
+        <div id="cbReqErr" hidden class="p-gutter-sm rounded-sm bg-light-error-container text-light-on-error-container font-label text-label-sm"></div>
+        <form id="cbRequestForm" onsubmit="submitCashbackRequest(event)" class="flex flex-col gap-gutter-sm">
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-light-on-surface-variant">Nama Bank</span>
+            <input id="cbBankName" type="text" value="${esc(defBank.bank_name || '')}" placeholder="Contoh: BCA / Mandiri / BNI" required class="w-full rounded-sm border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-light-primary-container focus:ring-1 focus:ring-light-primary-container" />
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-light-on-surface-variant">Nomor Rekening</span>
+            <input id="cbAccountNumber" type="text" inputmode="numeric" value="${esc(defBank.account_number || '')}" placeholder="Masukkan nomor rekening tujuan" required class="w-full rounded-sm border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-mono text-mono-md text-light-on-surface focus:border-light-primary-container focus:ring-1 focus:ring-light-primary-container" />
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-light-on-surface-variant">Atas Nama Rekening</span>
+            <input id="cbAccountName" type="text" value="${esc(defBank.account_name || (user && user.name) || '')}" placeholder="Nama pemilik rekening" required class="w-full rounded-sm border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-light-primary-container focus:ring-1 focus:ring-light-primary-container" />
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-light-on-surface-variant">Catatan (Opsional)</span>
+            <input id="cbRequestNotes" type="text" placeholder="Catatan tambahan untuk tim keuangan" class="w-full rounded-sm border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-light-primary-container focus:ring-1 focus:ring-light-primary-container" />
+          </label>
+          <button id="cbSubmitBtn" type="submit" class="mt-gutter-xs w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-sm bg-light-primary-container text-light-on-primary font-label text-label-lg hover:bg-light-primary transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">send</span>
+            <span>Kirim Pengajuan Pencairan</span>
+          </button>
+        </form>
+      `;
+      document.getElementById('cb-modal').hidden = false;
+    }
+
+    async function submitCashbackRequest(e) {
+      e.preventDefault();
+      const errEl = document.getElementById('cbReqErr');
+      errEl.hidden = true;
+      const btn = document.getElementById('cbSubmitBtn');
+      const prevHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<span class="material-symbols-outlined text-title-md animate-spin" aria-hidden="true">progress_activity</span><span>Mengirim...</span>`;
+
+      try {
+        await apiFetch('/client/cashback/disbursements', {
+          method: 'POST',
+          body: JSON.stringify({
+            project_ids: cbRequestProjectIds,
+            bank_name: document.getElementById('cbBankName').value.trim(),
+            account_number: document.getElementById('cbAccountNumber').value.trim(),
+            account_name: document.getElementById('cbAccountName').value.trim(),
+            notes: document.getElementById('cbRequestNotes').value.trim()
+          })
+        });
+        document.getElementById('cb-modal').hidden = true;
+        await loadCashbackHistory();
+      } catch (err) {
+        showErr(errEl, err.message);
+      } finally {
+        if (btn && btn.isConnected) {
+          btn.disabled = false;
+          btn.innerHTML = prevHtml;
+        }
+      }
+    }
+
+    document.getElementById('btn-request-payout').addEventListener('click', () => {
+      const readyIds = cashbackRecords.filter(r => r.can_disburse).map(r => Number(r.project_id));
+      if (readyIds.length > 0) openPayoutRequestModal(readyIds);
+    });
+
+    document.getElementById('cb-modal-close').addEventListener('click', () => {
+      document.getElementById('cb-modal').hidden = true;
+    });
+    document.getElementById('cb-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'cb-modal') document.getElementById('cb-modal').hidden = true;
+    });
+
+    ['cb-search', 'cb-date-start', 'cb-date-end', 'cb-status'].forEach(id => {
+      const el = document.getElementById(id);
+      el.addEventListener('input', renderCashbackTable);
+      el.addEventListener('change', renderCashbackTable);
+    });
+    document.getElementById('cb-reset').addEventListener('click', () => {
+      document.getElementById('cb-search').value = '';
+      document.getElementById('cb-date-start').value = '';
+      document.getElementById('cb-date-end').value = '';
+      document.getElementById('cb-status').value = 'all';
+      renderCashbackTable();
+    });
+
     renderAuth();
     setInterval(() => {
-      if (token && user) loadProjects(false);
+      if (token && user) {
+        if (activeView === 'cashback') {
+          const modal = document.getElementById('cb-modal');
+          if (!modal || modal.hidden) loadCashbackHistory();
+        } else {
+          loadProjects(false);
+        }
+      }
     }, 10000);
   </script>
 </body>

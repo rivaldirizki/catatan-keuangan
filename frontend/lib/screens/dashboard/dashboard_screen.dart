@@ -7336,12 +7336,23 @@ class _ProjectDetailBottomSheetState extends State<_ProjectDetailBottomSheet> {
   }
 
   Future<void> _openFilePath(String relativeOrFullUrl, {String localFilename = 'dokumen.pdf'}) async {
-    final fullUrl = relativeOrFullUrl.startsWith('http')
-        ? relativeOrFullUrl
-        : '${ApiConstants.baseUrl.replaceAll('/api/v1', '')}$relativeOrFullUrl';
+    final cleanPath = relativeOrFullUrl.trim();
+    if (cleanPath.isEmpty) return;
+    final root = ApiConstants.baseUrl.replaceAll('/api/v1', '');
+    final fullUrl = cleanPath.startsWith('http://') || cleanPath.startsWith('https://')
+        ? cleanPath
+        : '$root${cleanPath.startsWith('/') ? '' : '/'}$cleanPath';
     final messenger = ScaffoldMessenger.of(context);
     if (kIsWeb) {
-      openUrlInNewTab(fullUrl);
+      final opened = openUrlInNewTab(fullUrl);
+      if (!opened && mounted) {
+        await Clipboard.setData(ClipboardData(text: fullUrl));
+        if (mounted) {
+          messenger.showSnackBar(
+            SnackBar(content: Text('Popup diblokir browser. Link PDF disalin: $fullUrl')),
+          );
+        }
+      }
       return;
     }
     try {

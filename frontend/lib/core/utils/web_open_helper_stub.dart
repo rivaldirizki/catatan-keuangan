@@ -1,1 +1,1 @@
-void openUrlInNewTabImpl(String url) {}
+bool openUrlInNewTabImpl(String url) => false;

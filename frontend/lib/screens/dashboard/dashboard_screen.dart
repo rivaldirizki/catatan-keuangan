@@ -16,6 +16,7 @@ import '../../core/constants/api_constants.dart';
 import '../../core/utils/currency_input_formatter.dart';
 import '../../core/utils/receipt_upload_helper.dart';
 import '../../core/utils/wib_date_utils.dart';
+import '../../core/utils/web_open_helper.dart';
 import '../../models/category_model.dart';
 import '../../models/transaction_model.dart';
 import '../../models/saving_model.dart';
@@ -7250,6 +7251,7 @@ class _ProjectDetailBottomSheet extends StatefulWidget {
 class _ProjectDetailBottomSheetState extends State<_ProjectDetailBottomSheet> {
   Map<String, dynamic>? _projectDetails;
   bool _isLoading = true;
+  bool _isUploadingInvoicePdf = false;
 
   @override
   void initState() {
@@ -7278,6 +7280,80 @@ class _ProjectDetailBottomSheetState extends State<_ProjectDetailBottomSheet> {
     final success = await finance.updateProjectStatus(widget.project.id, newStatus);
     if (success && mounted) {
       _fetchDetails();
+    }
+  }
+
+  Future<void> _uploadOrReplaceInvoicePdf() async {
+    if (_isUploadingInvoicePdf) return;
+    final auth = context.read<AuthProvider>();
+    final finance = context.read<FinanceProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+
+    final files = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['pdf'],
+    );
+    if (files.isEmpty || !mounted) return;
+    final picked = files.first;
+
+    setState(() => _isUploadingInvoicePdf = true);
+    try {
+      final bytes = await picked.readAsBytes();
+      final upRes = await auth.apiClient.postMultipart(
+        ApiConstants.uploadInvoice,
+        (!kIsWeb && picked.path != null) ? File(picked.path!) : null,
+        bytes: bytes,
+        filename: picked.name.isNotEmpty ? picked.name : 'invoice.pdf',
+      );
+      final uploadedUrl = upRes['invoice_pdf_url']?.toString();
+      if (uploadedUrl == null || uploadedUrl.isEmpty) {
+        throw Exception('Server tidak mengembalikan URL PDF Invoice');
+      }
+
+      final ok = await finance.updateProject(widget.project.id, {
+        'invoice_pdf_url': uploadedUrl,
+      });
+      if (!mounted) return;
+      if (ok) {
+        await _fetchDetails();
+        messenger.showSnackBar(
+          const SnackBar(content: Text('PDF Invoice berhasil diunggah & disimpan.')),
+        );
+      } else {
+        messenger.showSnackBar(
+          SnackBar(content: Text(finance.errorMessage ?? 'Gagal menyimpan PDF Invoice')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        messenger.showSnackBar(
+          SnackBar(content: Text('Gagal mengunggah PDF Invoice: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isUploadingInvoicePdf = false);
+    }
+  }
+
+  Future<void> _openFilePath(String relativeOrFullUrl, {String localFilename = 'dokumen.pdf'}) async {
+    final fullUrl = relativeOrFullUrl.startsWith('http')
+        ? relativeOrFullUrl
+        : '${ApiConstants.baseUrl.replaceAll('/api/v1', '')}$relativeOrFullUrl';
+    final messenger = ScaffoldMessenger.of(context);
+    if (kIsWeb) {
+      openUrlInNewTab(fullUrl);
+      return;
+    }
+    try {
+      final resp = await http.get(Uri.parse(fullUrl));
+      final dir = await getTemporaryDirectory();
+      final f = File('${dir.path}/$localFilename');
+      await f.writeAsBytes(resp.bodyBytes);
+      await OpenFilex.open(f.path);
+    } catch (e) {
+      if (mounted) {
+        messenger.showSnackBar(SnackBar(content: Text('Gagal membuka file: $e')));
+      }
     }
   }
 
@@ -7318,59 +7394,103 @@ class _ProjectDetailBottomSheetState extends State<_ProjectDetailBottomSheet> {
     final name = proj?['name']?.toString() ?? widget.project.name;
     final description = proj?['description']?.toString() ?? widget.project.description;
     final status = proj?['status']?.toString() ?? widget.project.status;
+    final invoiceNo = proj?['invoice_number']?.toString() ?? widget.project.invoiceNumber ?? '';
+    final invoicePdfPath = proj?['invoice_pdf_url']?.toString() ?? widget.project.invoicePdfUrl ?? '';
+    final paymentStatus = proj?['payment_status']?.toString() ?? widget.project.paymentStatus;
+    final isPaid = paymentStatus == 'paid';
     final targetBudget = int.tryParse(proj?['target_budget']?.toString() ?? '') ?? widget.project.targetBudget;
     final currentIncome = int.tryParse(proj?['current_income']?.toString() ?? '') ?? widget.project.currentIncome;
     final currentExpense = int.tryParse(proj?['current_expense']?.toString() ?? '') ?? widget.project.currentExpense;
     final netProfit = currentIncome - currentExpense;
     final isPositiveProfit = netProfit >= 0;
 
-    return Container(
-      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.9),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 36,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: 18),
-                decoration: BoxDecoration(color: const Color(0xFFD1D1D6), borderRadius: BorderRadius.circular(2.5)),
-              ),
-            ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: 640,
+          maxHeight: MediaQuery.of(context).size.height * 0.92,
+        ),
+        child: Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppTheme.textPrimary, letterSpacing: -0.3),
-                  ),
-                ),
-                if (widget.onEditProject != null)
-                  IconButton(
-                    onPressed: widget.onEditProject,
-                    icon: const Icon(Icons.edit_outlined, size: 20, color: Color(0xFF0F766E)),
-                    tooltip: 'Edit Proyek',
-                  ),
-                GestureDetector(
-                  onTap: () => Navigator.pop(context),
+                Center(
                   child: Container(
-                    padding: const EdgeInsets.all(5),
-                    decoration: const BoxDecoration(color: Color(0xFFF2F2F7), shape: BoxShape.circle),
-                    child: const Icon(Icons.close_rounded, size: 16, color: AppTheme.textSecondary),
+                    width: 40,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 16),
+                    decoration: BoxDecoration(color: const Color(0xFFD1D1D6), borderRadius: BorderRadius.circular(2.5)),
                   ),
                 ),
-              ],
-            ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppTheme.textPrimary, letterSpacing: -0.3),
+                          ),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              if (invoiceNo.isNotEmpty)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF1F5F9),
+                                    borderRadius: BorderRadius.circular(6),
+                                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                                  ),
+                                  child: Text(invoiceNo, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.textSecondary)),
+                                ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: (isPaid ? AppTheme.incomeGreen : AppTheme.warningOrange).withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  isPaid ? 'Lunas' : 'Belum Lunas',
+                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: isPaid ? AppTheme.incomeGreen : AppTheme.warningOrange),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    if (widget.onEditProject != null)
+                      IconButton(
+                        onPressed: widget.onEditProject,
+                        icon: const Icon(Icons.edit_outlined, size: 20, color: Color(0xFF0F766E)),
+                        tooltip: 'Edit Proyek',
+                        constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                      ),
+                    IconButton(
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.close_rounded, size: 20, color: AppTheme.textSecondary),
+                      tooltip: 'Tutup',
+                      constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                      style: IconButton.styleFrom(backgroundColor: const Color(0xFFF2F2F7)),
+                    ),
+                  ],
+                ),
           if (description?.isNotEmpty == true) ...[
             const SizedBox(height: 4),
             Text(description!, style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary, height: 1.35)),
@@ -7411,45 +7531,133 @@ class _ProjectDetailBottomSheetState extends State<_ProjectDetailBottomSheet> {
               ),
             ),
           ],
-          if ((proj?['invoice_pdf_url']?.toString() ?? widget.project.invoicePdfUrl ?? '').isNotEmpty) ...[
-            const SizedBox(height: 10),
-            OutlinedButton.icon(
-              onPressed: () async {
-                final pdfPath = proj?['invoice_pdf_url']?.toString() ?? widget.project.invoicePdfUrl ?? '';
-                final fullUrl = '${ApiConstants.baseUrl.replaceAll('/api/v1', '')}$pdfPath';
-                if (kIsWeb) {
-                  await Clipboard.setData(ClipboardData(text: fullUrl));
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Link PDF Invoice disalin: $fullUrl')),
-                    );
-                  }
-                } else {
-                  try {
-                    final resp = await http.get(Uri.parse(fullUrl));
-                    final dir = await getTemporaryDirectory();
-                    final f = File('${dir.path}/invoice_${widget.project.id}.pdf');
-                    await f.writeAsBytes(resp.bodyBytes);
-                    await OpenFilex.open(f.path);
-                  } catch (e) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Gagal membuka PDF: $e')),
-                      );
-                    }
-                  }
-                }
-              },
-              icon: const Icon(Icons.picture_as_pdf_rounded, color: AppTheme.expenseRed, size: 18),
-              label: const Text('Buka / Salin PDF Invoice', style: TextStyle(fontWeight: FontWeight.w600)),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF0F766E),
-                side: const BorderSide(color: Color(0xFF0F766E)),
-                minimumSize: const Size(double.infinity, 44),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          const SizedBox(height: 12),
+          // Kartu PDF Invoice Resmi (terpisah dari Dokumen Kelengkapan)
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: invoicePdfPath.isNotEmpty ? const Color(0xFFF0FDF4) : const Color(0xFFFFFBEB),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: invoicePdfPath.isNotEmpty ? const Color(0xFFBBF7D0) : const Color(0xFFFDE68A),
               ),
             ),
-          ],
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                      ),
+                      child: Icon(
+                        Icons.picture_as_pdf_rounded,
+                        color: invoicePdfPath.isNotEmpty ? AppTheme.expenseRed : AppTheme.warningOrange,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('PDF Invoice Resmi', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppTheme.textPrimary)),
+                          Text(
+                            invoicePdfPath.isNotEmpty
+                                ? 'File invoice tagihan resmi sudah tersedia'
+                                : 'Belum ada file PDF invoice (terpisah dari dokumen kelengkapan)',
+                            style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: invoicePdfPath.isNotEmpty ? AppTheme.incomeGreen.withValues(alpha: 0.14) : AppTheme.warningOrange.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        invoicePdfPath.isNotEmpty ? 'Tersedia' : 'Belum Upload',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: invoicePdfPath.isNotEmpty ? AppTheme.incomeGreen : AppTheme.warningOrange,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                if (invoicePdfPath.isEmpty)
+                  ElevatedButton.icon(
+                    onPressed: _isUploadingInvoicePdf ? null : _uploadOrReplaceInvoicePdf,
+                    icon: _isUploadingInvoicePdf
+                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                        : const Icon(Icons.upload_file_rounded, size: 18),
+                    label: Text(_isUploadingInvoicePdf ? 'Mengunggah PDF...' : 'Upload PDF Invoice', style: const TextStyle(fontWeight: FontWeight.w700)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF0F766E),
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(double.infinity, 44),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                  )
+                else
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: () => _openFilePath(invoicePdfPath, localFilename: 'invoice_${widget.project.id}.pdf'),
+                          icon: const Icon(Icons.visibility_rounded, size: 18),
+                          label: const Text('Lihat PDF Invoice', style: TextStyle(fontWeight: FontWeight.w700)),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF0F766E),
+                            foregroundColor: Colors.white,
+                            minimumSize: const Size(0, 44),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      OutlinedButton.icon(
+                        onPressed: _isUploadingInvoicePdf ? null : _uploadOrReplaceInvoicePdf,
+                        icon: _isUploadingInvoicePdf
+                            ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                            : const Icon(Icons.swap_horiz_rounded, size: 18),
+                        label: const Text('Ganti', style: TextStyle(fontWeight: FontWeight.w600)),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFF0F766E),
+                          side: const BorderSide(color: Color(0xFF0F766E)),
+                          minimumSize: const Size(0, 44),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      IconButton(
+                        tooltip: 'Salin Link PDF',
+                        constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                        onPressed: () async {
+                          final fullUrl = '${ApiConstants.baseUrl.replaceAll('/api/v1', '')}$invoicePdfPath';
+                          await Clipboard.setData(ClipboardData(text: fullUrl));
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Link PDF Invoice disalin ke clipboard')),
+                            );
+                          }
+                        },
+                        icon: const Icon(Icons.copy_rounded, size: 18, color: AppTheme.textSecondary),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
           const SizedBox(height: 14),
 
           // Status selector chips
@@ -7697,24 +7905,15 @@ class _ProjectDetailBottomSheetState extends State<_ProjectDetailBottomSheet> {
                     Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600))),
                     IconButton(
                       onPressed: () async {
-                        final messenger = ScaffoldMessenger.of(context);
-                        final fullUrl = '${ApiConstants.baseUrl.replaceAll('/api/v1', '')}$fUrl';
                         if (['PNG', 'JPG', 'JPEG'].contains(fType)) {
                           ReceiptUploadHelper.showReceiptZoomDialog(context, fUrl);
-                        } else if (kIsWeb) {
-                          await Clipboard.setData(ClipboardData(text: fullUrl));
-                          if (mounted) messenger.showSnackBar(SnackBar(content: Text('Link dokumen disalin: $fullUrl')));
                         } else {
-                          final resp = await http.get(Uri.parse(fullUrl));
-                          final dir = await getTemporaryDirectory();
-                          final file = File('${dir.path}/doc_$docId.${fType.toLowerCase()}');
-                          await file.writeAsBytes(resp.bodyBytes);
-                          await OpenFilex.open(file.path);
+                          await _openFilePath(fUrl, localFilename: 'doc_$docId.${fType.toLowerCase()}');
                         }
                       },
-                      icon: const Icon(Icons.open_in_new_rounded, size: 17, color: Color(0xFF0F766E)),
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                      tooltip: 'Lihat Dokumen',
+                      icon: const Icon(Icons.open_in_new_rounded, size: 18, color: Color(0xFF0F766E)),
+                      constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                     ),
                     IconButton(
                       onPressed: () async {
@@ -7892,6 +8091,8 @@ class _ProjectDetailBottomSheetState extends State<_ProjectDetailBottomSheet> {
             child: const Text('Tutup', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
           ),
         ],
+            ),
+          ),
         ),
       ),
     );

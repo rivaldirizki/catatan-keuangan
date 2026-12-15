@@ -458,7 +458,7 @@ export const ProjectService = {
     };
   },
 
-  async recordTransaction(userId, companyId, projectId, { wallet_id, category_id = null, type, amount, date = null, notes = null, receipt_url = null }) {
+  async recordTransaction(userId, companyId, projectId, { wallet_id, category_id = null, type, amount, date = null, notes = null, receipt_url = null, is_client_visible = null }) {
     const parsedAmount = Number(amount);
     if (isNaN(parsedAmount) || parsedAmount <= 0) {
       throw new Error('Nominal transaksi harus lebih besar dari 0');
@@ -529,10 +529,13 @@ export const ProjectService = {
 
       // Record transaction
       const txInvoice = project.invoice_number || null;
+      const clientVisible = is_client_visible !== null && is_client_visible !== undefined
+        ? (is_client_visible ? 1 : 0)
+        : (type === 'income' ? 1 : 0);
       const insertRes = await trx.query(
-        `INSERT INTO transactions (user_id, company_id, project_id, invoice_number, wallet_id, category_id, type, amount, transaction_date, notes, receipt_url, scope)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [userId, companyId, projectId, txInvoice, wallet_id, validCategoryId, type, parsedAmount, txDate, finalNotes, receipt_url || null, 'company']
+        `INSERT INTO transactions (user_id, company_id, project_id, invoice_number, wallet_id, category_id, type, amount, transaction_date, notes, receipt_url, is_client_visible, scope)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [userId, companyId, projectId, txInvoice, wallet_id, validCategoryId, type, parsedAmount, txDate, finalNotes, receipt_url || null, clientVisible, 'company']
       );
 
       return {
@@ -545,6 +548,7 @@ export const ProjectService = {
         amount: parsedAmount,
         notes: finalNotes,
         receipt_url: receipt_url || null,
+        is_client_visible: clientVisible,
         wallet_balance: newWalletBalance,
         project_income: newProjectIncome,
         project_expense: newProjectExpense
@@ -660,18 +664,23 @@ export const ProjectService = {
       throw new Error('Akses ditolak: Proyek tidak ditemukan untuk akun client ini');
     }
     const project = normalizeProjectRow(rows[0]);
-    const [transactions, documents, paymentClaims] = await Promise.all([
+    const [rawTransactions, documents, paymentClaims] = await Promise.all([
       db.query(
-        'SELECT id, type, amount, transaction_date, notes, receipt_url, created_at FROM transactions WHERE project_id = ? ORDER BY id DESC',
+        'SELECT id, type, amount, transaction_date, notes, receipt_url, is_client_visible, created_at FROM transactions WHERE project_id = ? ORDER BY id DESC',
         [projectId]
       ),
       db.query('SELECT * FROM project_documents WHERE project_id = ? ORDER BY id DESC', [projectId]),
       db.query('SELECT * FROM project_payment_claims WHERE project_id = ? ORDER BY id DESC', [projectId])
     ]);
 
+    // Client only sees payment inflows (income) and explicit client-facing outflows (e.g. cashback)
+    const visibleTransactions = (rawTransactions || []).filter(
+      t => t.type === 'income' || Number(t.is_client_visible) === 1
+    );
+
     return {
       project,
-      transactions: transactions || [],
+      transactions: visibleTransactions,
       documents: documents || [],
       payment_claims: paymentClaims || []
     };
@@ -694,6 +703,9 @@ export const ProjectService = {
       throw new Error('Akses ditolak: Proyek tidak ditemukan untuk akun client ini');
     }
     const project = rows[0];
+    if (project.payment_status === 'paid' || Number(project.current_income) > 0) {
+      throw new Error('Pembayaran untuk proyek ini sudah tercatat oleh tim perusahaan');
+    }
     const txDate = transfer_date || getWibDateString();
 
     const res = await db.query(
@@ -765,9 +777,9 @@ export const ProjectService = {
         : `Pembayaran Client (ACC): ${project.name}`;
 
       const txRes = await trx.query(
-        `INSERT INTO transactions (user_id, company_id, project_id, invoice_number, wallet_id, category_id, type, amount, transaction_date, notes, receipt_url, scope)
-         VALUES (?, ?, ?, ?, ?, NULL, 'income', ?, ?, ?, ?, 'company')`,
-        [reviewerUserId, companyId, projectId, project.invoice_number || null, targetWallet.id, amount, claim.transfer_date, txNotes, claim.proof_url]
+        `INSERT INTO transactions (user_id, company_id, project_id, invoice_number, wallet_id, category_id, type, amount, transaction_date, notes, receipt_url, is_client_visible, scope)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [reviewerUserId, companyId, projectId, project.invoice_number || null, targetWallet.id, null, 'income', amount, claim.transfer_date, txNotes, claim.proof_url, 1, 'company']
       );
 
       await trx.query(

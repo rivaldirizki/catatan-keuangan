@@ -200,6 +200,21 @@ describe('Company Overhaul Test Suite', () => {
     });
     assert.equal(claim.status, 'pending');
 
+    // Internal expense (is_client_visible = false) vs Client-visible expense (is_client_visible = true)
+    await ProjectService.recordTransaction(owner.user.id, comp.id, proj.id, {
+      wallet_id: compWallets[0].id,
+      type: 'expense',
+      amount: 500000,
+      notes: 'Belanja internal'
+    });
+    await ProjectService.recordTransaction(owner.user.id, comp.id, proj.id, {
+      wallet_id: compWallets[0].id,
+      type: 'expense',
+      amount: 2000000,
+      notes: 'Transfer Cashback Client',
+      is_client_visible: true
+    });
+
     // Company owner approves claim -> records project income & credits company wallet
     const acc = await ProjectService.approvePaymentClaim(comp.id, owner.user.id, proj.id, claim.id, {
       wallet_id: compWallets[0].id,
@@ -207,7 +222,21 @@ describe('Company Overhaul Test Suite', () => {
     });
     assert.equal(acc.status, 'approved');
     assert.equal(acc.project_income, 30000000);
-    assert.equal(acc.wallet_balance, 30000000);
+    assert.equal(acc.wallet_balance, 27500000);
     assert.equal(acc.payment_status, 'paid');
+
+    // Client detail only shows income (30M) and client-visible expense (2M), NOT internal expense (500k)
+    const clientDetail = await ProjectService.getClientProjectById(clientA.user.id, proj.id);
+    assert.equal(clientDetail.transactions.length, 2);
+    assert.ok(!clientDetail.transactions.some(t => t.notes === 'Belanja internal'));
+
+    // Client cannot submit another payment claim once income/paid is already recorded
+    await assert.rejects(
+      () => ProjectService.submitPaymentClaim(clientA.user.id, proj.id, {
+        amount: 1000000,
+        proof_url: '/uploads/project-docs/tf2.jpg'
+      }),
+      /sudah tercatat/i
+    );
   });
 });

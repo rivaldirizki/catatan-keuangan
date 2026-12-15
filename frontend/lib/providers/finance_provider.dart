@@ -525,6 +525,7 @@ class FinanceProvider extends ChangeNotifier {
     required int amount,
     String? notes,
     String? receiptUrl,
+    bool? isClientVisible,
   }) async {
     try {
       await apiClient.post(ApiConstants.projectTransaction(projectId), body: {
@@ -534,6 +535,7 @@ class FinanceProvider extends ChangeNotifier {
         'amount': amount,
         'notes': notes,
         if (receiptUrl != null) 'receipt_url': receiptUrl,
+        if (isClientVisible != null) 'is_client_visible': isClientVisible,
       });
       await fetchDashboard();
       return true;

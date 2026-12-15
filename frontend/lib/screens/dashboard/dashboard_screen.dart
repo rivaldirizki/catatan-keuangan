@@ -6661,6 +6661,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
     final amountCtrl = TextEditingController();
     final notesCtrl = TextEditingController();
     PickedReceipt? pickedReceipt;
+    bool isClientVisible = false;
     bool isSaving = false;
     String? errorText;
 
@@ -7051,6 +7052,24 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                 ),
                 const SizedBox(height: 12),
 
+                if (!isIncome) ...[
+                  CheckboxListTile(
+                    value: isClientVisible,
+                    onChanged: (v) => setModalState(() => isClientVisible = v ?? false),
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    activeColor: const Color(0xFF0F766E),
+                    title: const Text(
+                      'Tampilkan ke Portal Client (Pengeluaran ke Client / Cashback)',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: const Text(
+                      'Jika tidak dicentang, dianggap pendataan internal perusahaan',
+                      style: TextStyle(fontSize: 10.5, color: AppTheme.textSecondary),
+                    ),
+                  ),
+                ],
+
                 // Bukti Foto Proyek (Terkompresi)
                 Container(
                   padding: const EdgeInsets.all(10),
@@ -7159,6 +7178,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                             amount: amount,
                             notes: notesCtrl.text.trim().isNotEmpty ? notesCtrl.text.trim() : null,
                             receiptUrl: uploadedReceiptUrl,
+                            isClientVisible: isIncome ? true : isClientVisible,
                           );
 
                           if (success && mounted) {
@@ -7885,6 +7905,7 @@ class _ProjectDetailBottomSheetState extends State<_ProjectDetailBottomSheet> {
     final amountCtrl = TextEditingController(text: fmt.format(initAmt));
     final notesCtrl = TextEditingController(text: tx['notes']?.toString() ?? '');
     String txType = (tx['type']?.toString() == 'income') ? 'income' : 'expense';
+    bool isClientVisible = tx['is_client_visible'] == 1 || tx['is_client_visible'] == true;
     String txDate = tx['transaction_date']?.toString().split('T')[0] ?? WibDateUtils.todayDateString();
     String? existingReceipt = tx['receipt_url']?.toString();
     PickedReceipt? newReceipt;
@@ -7949,6 +7970,14 @@ class _ProjectDetailBottomSheetState extends State<_ProjectDetailBottomSheet> {
                   controller: notesCtrl,
                   decoration: const InputDecoration(labelText: 'Catatan'),
                 ),
+                if (txType == 'expense')
+                  CheckboxListTile(
+                    value: isClientVisible,
+                    onChanged: (v) => setDialogState(() => isClientVisible = v ?? false),
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    title: const Text('Tampilkan ke Client (Cashback / Pengeluaran Client)', style: TextStyle(fontSize: 12)),
+                  ),
                 const SizedBox(height: 10),
                 Row(
                   children: [
@@ -7998,6 +8027,7 @@ class _ProjectDetailBottomSheetState extends State<_ProjectDetailBottomSheet> {
                         'transaction_date': txDate,
                         'notes': notesCtrl.text.trim(),
                         'receipt_url': finalReceipt,
+                        'is_client_visible': txType == 'income' ? 1 : (isClientVisible ? 1 : 0),
                       });
                       if (dCtx.mounted) Navigator.pop(dCtx);
                       if (ok && mounted) _fetchDetails();

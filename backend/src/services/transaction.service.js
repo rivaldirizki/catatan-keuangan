@@ -450,6 +450,9 @@ export const TransactionService = {
         ? (data.project_id ? Number(data.project_id) : null)
         : tx.project_id;
       const newReceiptUrl = data.receipt_url !== undefined ? (data.receipt_url || null) : (tx.receipt_url || null);
+      const newClientVisible = data.is_client_visible !== undefined
+        ? (data.is_client_visible ? 1 : 0)
+        : (tx.is_client_visible !== undefined ? tx.is_client_visible : (newType === 'income' ? 1 : 0));
       const oldReceiptUrl = tx.receipt_url || null;
 
       // 1. Rollback old wallet effect
@@ -525,8 +528,8 @@ export const TransactionService = {
 
       // 7. Update transaction row
       await trx.query(
-        'UPDATE transactions SET wallet_id = ?, category_id = ?, project_id = ?, type = ?, amount = ?, transaction_date = ?, notes = ?, receipt_url = ? WHERE id = ?',
-        [newWalletId, newCategoryId, newProjectId, newType, newAmount, newDate, newNotes, newReceiptUrl, transactionId]
+        'UPDATE transactions SET wallet_id = ?, category_id = ?, project_id = ?, type = ?, amount = ?, transaction_date = ?, notes = ?, receipt_url = ?, is_client_visible = ? WHERE id = ?',
+        [newWalletId, newCategoryId, newProjectId, newType, newAmount, newDate, newNotes, newReceiptUrl, newClientVisible, transactionId]
       );
 
       return {

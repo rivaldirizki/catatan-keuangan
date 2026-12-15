@@ -414,8 +414,11 @@
       <div class="section-title">Rincian Nilai, Pajak & Cashback</div>
       <div id="modalTaxBox" class="kv-box"></div>
 
-      <div class="section-title">Upload Bukti Pembayaran (Transfer)</div>
+      <div class="section-title">Bukti Pembayaran</div>
       <div class="kv-box" style="background:#fff">
+        <div id="claimRecordedBanner" class="hidden" style="background:var(--green-soft);color:var(--green);padding:12px 14px;border-radius:12px;font-size:13px;font-weight:700;margin-bottom:10px">
+          Pembayaran untuk proyek ini sudah tercatat oleh tim LiNC. Anda tidak perlu mengunggah bukti transfer.
+        </div>
         <div id="claimErr" class="alert-err hidden"></div>
         <div id="claimOk" class="hidden" style="background:var(--green-soft);color:var(--green);padding:10px 12px;border-radius:10px;font-size:12.5px;font-weight:700;margin-bottom:10px"></div>
         <form id="claimForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:end">
@@ -652,8 +655,12 @@
         <div class="kv-row bold"><span>Cashback Anda (${p.client_cashback_percent || 0}% dari Fee Mgt)</span><span class="tabular" style="color:var(--green)">${rp(p.client_cashback_amount)}</span></div>
       `;
 
+      const isAlreadyRecorded = p.payment_status === 'paid' || Number(p.current_income) > 0;
+      document.getElementById('claimForm').classList.toggle('hidden', isAlreadyRecorded);
+      document.getElementById('claimRecordedBanner').classList.toggle('hidden', !isAlreadyRecorded);
+
       document.getElementById('claimsList').innerHTML = claims.length === 0
-        ? `<div style="font-size:12.5px;color:var(--muted)">Belum ada konfirmasi pembayaran yang dikirim.</div>`
+        ? (isAlreadyRecorded ? '' : `<div style="font-size:12.5px;color:var(--muted)">Belum ada konfirmasi pembayaran yang dikirim.</div>`)
         : claims.map(c => `
           <div class="list-item">
             <div>
@@ -682,8 +689,8 @@
         : txs.map(t => `
           <div class="list-item">
             <div>
-              <div style="font-weight:600;font-size:13px">${t.notes || (t.type === 'income' ? 'Pemasukan Proyek' : 'Pengeluaran Proyek')}</div>
-              <div style="font-size:11.5px;color:var(--muted)">${fmtDate(t.transaction_date)}</div>
+              <div style="font-weight:600;font-size:13px">${t.notes || (t.type === 'income' ? 'Pemasukan Pembayaran' : 'Pengeluaran ke Client')}</div>
+              <div style="font-size:11.5px;color:var(--muted)">${fmtDate(t.transaction_date)} • ${t.type === 'income' ? 'Pembayaran Masuk' : 'Pengeluaran ke Client'}</div>
             </div>
             <div style="display:flex;align-items:center;gap:8px">
               ${t.receipt_url ? `<a class="btn btn-ghost btn-sm" href="${API_ROOT + t.receipt_url}" target="_blank" rel="noopener">Bukti</a>` : ''}

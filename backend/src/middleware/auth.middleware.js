@@ -22,3 +22,10 @@ export function requireAdmin(req, res, next) {
   }
   next();
 }
+
+export function requireClient(req, res, next) {
+  if (!req.user || (req.user.role !== 'client' && req.user.role !== 'admin')) {
+    return res.status(403).json({ error: 'Forbidden: Client access required' });
+  }
+  next();
+}

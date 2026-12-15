@@ -35,6 +35,7 @@ class FinanceProvider extends ChangeNotifier {
   List<Map<String, dynamic>> _familyMembers = [];
   FamilyModel? _currentFamily;
   List<ProjectModel> _projects = [];
+  List<Map<String, dynamic>> _companyClients = [];
   Map<String, dynamic> _companyCashflowSummary = {'total_cash_in': 0, 'total_cash_out': 0, 'final_balance': 0};
   List<Map<String, dynamic>> _companyCashflowEntries = [];
   Map<String, dynamic> _outstandingSummary = {
@@ -96,6 +97,8 @@ class FinanceProvider extends ChangeNotifier {
   bool get isSyncing => _isSyncing;
   int get pendingSyncCount => _pendingSyncCount;
   String get currentUserId => _currentUserId;
+
+  List<Map<String, dynamic>> get companyClients => _companyClients;
 
   int get companyCashBalance => int.tryParse(_companySummary['cash_balance']?.toString() ?? '0') ?? 0;
   int get companyProjectMargin => int.tryParse(_companySummary['total_project_margin']?.toString() ?? '0') ?? 0;
@@ -399,6 +402,12 @@ class FinanceProvider extends ChangeNotifier {
     } catch (_) {
       _projects = [];
     }
+    try {
+      final clientsRes = await apiClient.get(ApiConstants.companyClients);
+      if (clientsRes is List) {
+        _companyClients = clientsRes.cast<Map<String, dynamic>>();
+      }
+    } catch (_) {}
   }
 
   Future<void> fetchProjects() async {
@@ -440,6 +449,8 @@ class FinanceProvider extends ChangeNotifier {
     String? endDate,
     String? invoiceNumber,
     String? invoicePdfUrl,
+    int? clientUserId,
+    double clientCashbackPercent = 0,
     int jobValue = 0,
     int billingAmount = 0,
     double feeManagementPercent = 0,
@@ -459,6 +470,8 @@ class FinanceProvider extends ChangeNotifier {
         'end_date': endDate,
         'invoice_number': invoiceNumber?.trim(),
         if (invoicePdfUrl != null && invoicePdfUrl.isNotEmpty) 'invoice_pdf_url': invoicePdfUrl,
+        if (clientUserId != null) 'client_user_id': clientUserId,
+        'client_cashback_percent': clientCashbackPercent,
         'job_value': jobValue,
         'billing_amount': billingAmount,
         'fee_management_percent': feeManagementPercent,
@@ -551,6 +564,77 @@ class FinanceProvider extends ChangeNotifier {
         'status': status,
       });
       await fetchProjects();
+      return true;
+    } catch (e) {
+      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<Map<String, dynamic>?> createCompanyClient({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    try {
+      final res = await apiClient.post(ApiConstants.companyClients, body: {
+        'name': name.trim(),
+        'email': email.trim(),
+        'password': password,
+      });
+      await fetchProjectsInternal();
+      notifyListeners();
+      return res is Map<String, dynamic> ? res : null;
+    } catch (e) {
+      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      notifyListeners();
+      return null;
+    }
+  }
+
+  Future<bool> addProjectDocument(int projectId, Map<String, dynamic> body) async {
+    try {
+      await apiClient.post(ApiConstants.projectDocuments(projectId), body: body);
+      return true;
+    } catch (e) {
+      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> deleteProjectDocument(int projectId, int docId) async {
+    try {
+      await apiClient.delete(ApiConstants.projectDocumentDelete(projectId, docId));
+      return true;
+    } catch (e) {
+      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> approvePaymentClaim(int projectId, int claimId, {int? walletId, bool markPaid = false}) async {
+    try {
+      await apiClient.post(ApiConstants.projectClaimApprove(projectId, claimId), body: {
+        if (walletId != null) 'wallet_id': walletId,
+        'mark_paid': markPaid,
+      });
+      await fetchDashboard();
+      return true;
+    } catch (e) {
+      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> rejectPaymentClaim(int projectId, int claimId, {String reason = ''}) async {
+    try {
+      await apiClient.post(ApiConstants.projectClaimReject(projectId, claimId), body: {
+        'review_notes': reason,
+      });
       return true;
     } catch (e) {
       _errorMessage = e.toString().replaceAll('Exception: ', '');

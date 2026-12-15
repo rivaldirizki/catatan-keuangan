@@ -156,4 +156,58 @@ describe('Company Overhaul Test Suite', () => {
     assert.equal(proj.netto_amount, 118200000);
     assert.equal(proj.invoice_pdf_url, '/uploads/invoices/inv-100.pdf');
   });
+
+  it('should compute client cashback, manage project docs, and allow client payment claim -> company ACC', async () => {
+    const owner = await AuthService.register('LincBoss', `linc_${Date.now()}@co.com`, 'secret123');
+    const clientA = await AuthService.register('Bappenas Mila', `mila_${Date.now()}@bappenas.go.id`, 'secret123');
+    const clientB = await AuthService.register('Other Client', `other_${Date.now()}@client.com`, 'secret123');
+    const comp = await CompanyService.createCompany(owner.user.id, 'LINC');
+    const compWallets = await WalletService.getWallets(owner.user.id, null, false, comp.id, true);
+
+    // Fee mgt = 10.000.000, cashback 20% -> 2.000.000
+    const proj = await ProjectService.createProject(comp.id, owner.user.id, {
+      name: 'Proyek Bappenas',
+      job_value: 50000000,
+      fee_management: 10000000,
+      client_user_id: clientA.user.id,
+      client_cashback_percent: 20
+    });
+    assert.equal(proj.client_cashback_percent, 20);
+    assert.equal(proj.client_cashback_amount, 2000000);
+
+    // Add document
+    const doc = await ProjectService.addDocument(comp.id, proj.id, owner.user.id, {
+      title: 'BAST Lapangan',
+      file_name: 'bast.pdf',
+      file_url: '/uploads/project-docs/bast.pdf',
+      file_type: 'pdf',
+      file_size: 102400
+    });
+    assert.equal(doc.title, 'BAST Lapangan');
+
+    // Client B cannot access Client A's project
+    await assert.rejects(
+      () => ProjectService.getClientProjectById(clientB.user.id, proj.id),
+      /Akses ditolak/i
+    );
+
+    // Client A submits payment claim
+    const claim = await ProjectService.submitPaymentClaim(clientA.user.id, proj.id, {
+      amount: 30000000,
+      transfer_date: '2026-12-15',
+      proof_url: '/uploads/project-docs/tf.jpg',
+      notes: 'Termin 1 Bappenas'
+    });
+    assert.equal(claim.status, 'pending');
+
+    // Company owner approves claim -> records project income & credits company wallet
+    const acc = await ProjectService.approvePaymentClaim(comp.id, owner.user.id, proj.id, claim.id, {
+      wallet_id: compWallets[0].id,
+      mark_paid: true
+    });
+    assert.equal(acc.status, 'approved');
+    assert.equal(acc.project_income, 30000000);
+    assert.equal(acc.wallet_balance, 30000000);
+    assert.equal(acc.payment_status, 'paid');
+  });
 });

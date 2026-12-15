@@ -2,6 +2,9 @@ class ProjectModel {
   final int id;
   final int companyId;
   final int createdBy;
+  final int? clientUserId;
+  final String? clientName;
+  final String? clientEmail;
   final String? invoiceNumber;
   final String? invoicePdfUrl;
   final String name;
@@ -11,6 +14,8 @@ class ProjectModel {
   final int billingAmount;
   final double feeManagementPercent;
   final int feeManagement;
+  final double clientCashbackPercent;
+  final int clientCashbackAmount;
   final int subtotalAmount;
   final int dppAmount;
   final double ppnPercent;
@@ -34,6 +39,9 @@ class ProjectModel {
     required this.id,
     required this.companyId,
     required this.createdBy,
+    this.clientUserId,
+    this.clientName,
+    this.clientEmail,
     this.invoiceNumber,
     this.invoicePdfUrl,
     required this.name,
@@ -43,6 +51,8 @@ class ProjectModel {
     this.billingAmount = 0,
     this.feeManagementPercent = 0,
     this.feeManagement = 0,
+    this.clientCashbackPercent = 0,
+    this.clientCashbackAmount = 0,
     this.subtotalAmount = 0,
     this.dppAmount = 0,
     this.ppnPercent = 0,
@@ -86,6 +96,9 @@ class ProjectModel {
       id: json['id'] as int,
       companyId: json['company_id'] as int,
       createdBy: json['created_by'] as int,
+      clientUserId: json['client_user_id'] != null ? int.tryParse(json['client_user_id'].toString()) : null,
+      clientName: json['client_name']?.toString(),
+      clientEmail: json['client_email']?.toString(),
       invoiceNumber: json['invoice_number']?.toString(),
       invoicePdfUrl: json['invoice_pdf_url']?.toString(),
       name: json['name'] as String,
@@ -95,6 +108,8 @@ class ProjectModel {
       billingAmount: billing,
       feeManagementPercent: double.tryParse(json['fee_management_percent']?.toString() ?? '0') ?? 0,
       feeManagement: fee,
+      clientCashbackPercent: double.tryParse(json['client_cashback_percent']?.toString() ?? '0') ?? 0,
+      clientCashbackAmount: int.tryParse(json['client_cashback_amount']?.toString() ?? '0') ?? 0,
       subtotalAmount: subtotal,
       dppAmount: dpp,
       ppnPercent: double.tryParse(json['ppn_percent']?.toString() ?? '0') ?? 0,
@@ -123,6 +138,9 @@ class ProjectModel {
       'id': id,
       'company_id': companyId,
       'created_by': createdBy,
+      'client_user_id': clientUserId,
+      'client_name': clientName,
+      'client_email': clientEmail,
       'invoice_number': invoiceNumber,
       'invoice_pdf_url': invoicePdfUrl,
       'name': name,
@@ -132,6 +150,8 @@ class ProjectModel {
       'billing_amount': billingAmount,
       'fee_management_percent': feeManagementPercent,
       'fee_management': feeManagement,
+      'client_cashback_percent': clientCashbackPercent,
+      'client_cashback_amount': clientCashbackAmount,
       'subtotal_amount': subtotalAmount,
       'dpp_amount': dppAmount,
       'ppn_percent': ppnPercent,

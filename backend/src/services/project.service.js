@@ -14,12 +14,16 @@ function calculateProjectFinancials(data = {}) {
     const pphPercent = 1.5;
     const pphAmount = Math.round(0.015 * subtotalAmount);
     const nettoAmount = Math.max(0, grandTotal - ppnAmount - pphAmount);
+    const clientCashbackPercent = Math.max(0, Math.min(100, Number(data.client_cashback_percent) || 0));
+    const clientCashbackAmount = Math.round((feeManagement * clientCashbackPercent) / 100);
 
     return {
       job_value: jobValue,
       billing_amount: grandTotal,
       fee_management_percent: 0,
       fee_management: feeManagement,
+      client_cashback_percent: clientCashbackPercent,
+      client_cashback_amount: clientCashbackAmount,
       subtotal_amount: subtotalAmount,
       dpp_amount: dppAmount,
       ppn_percent: ppnPercent,
@@ -48,12 +52,16 @@ function calculateProjectFinancials(data = {}) {
     : Math.max(0, Number(data.pph_amount) || 0);
 
   const nettoAmount = Math.max(0, billingAmount - feeManagement - ppnAmount - pphAmount);
+  const clientCashbackPercent = Math.max(0, Math.min(100, Number(data.client_cashback_percent) || 0));
+  const clientCashbackAmount = Math.round((feeManagement * clientCashbackPercent) / 100);
 
   return {
     job_value: 0,
     billing_amount: billingAmount,
     fee_management_percent: feePercent,
     fee_management: feeManagement,
+    client_cashback_percent: clientCashbackPercent,
+    client_cashback_amount: clientCashbackAmount,
     subtotal_amount: billingAmount,
     dpp_amount: 0,
     ppn_percent: ppnPercent,
@@ -91,8 +99,16 @@ function normalizeProjectRow(p) {
     ? Number(p.netto_amount)
     : Math.max(0, billingAmount - feeManagement - ppnAmount - pphAmount);
 
+  const clientCashbackPercent = Number(p.client_cashback_percent) || 0;
+  const clientCashbackAmount = p.client_cashback_amount !== undefined && p.client_cashback_amount !== null
+    ? Number(p.client_cashback_amount)
+    : Math.round((feeManagement * clientCashbackPercent) / 100);
+
   return {
     ...p,
+    client_user_id: p.client_user_id ? Number(p.client_user_id) : null,
+    client_name: p.client_name || null,
+    client_email: p.client_email || null,
     invoice_number: p.invoice_number || null,
     invoice_pdf_url: p.invoice_pdf_url || null,
     target_budget: budget,
@@ -100,6 +116,8 @@ function normalizeProjectRow(p) {
     billing_amount: billingAmount,
     fee_management_percent: feePercent,
     fee_management: feeManagement,
+    client_cashback_percent: clientCashbackPercent,
+    client_cashback_amount: clientCashbackAmount,
     subtotal_amount: subtotalAmount,
     dpp_amount: dppAmount,
     ppn_percent: ppnPercent,
@@ -125,6 +143,8 @@ export const ProjectService = {
     end_date = null,
     invoice_number = null,
     invoice_pdf_url = null,
+    client_user_id = null,
+    client_cashback_percent = 0,
     job_value = 0,
     billing_amount = 0,
     fee_management_percent = 0,
@@ -145,6 +165,7 @@ export const ProjectService = {
       billing_amount,
       fee_management_percent,
       fee_management,
+      client_cashback_percent,
       ppn_percent,
       ppn_amount,
       pph_percent,
@@ -153,13 +174,15 @@ export const ProjectService = {
     const payStatus = payment_status === 'paid' ? 'paid' : 'unpaid';
     const invNumber = invoice_number ? String(invoice_number).trim() : null;
     const invPdfUrl = invoice_pdf_url ? String(invoice_pdf_url).trim() : null;
+    const clientUid = client_user_id ? Number(client_user_id) : null;
 
     const insertRes = await db.query(
-      `INSERT INTO projects (company_id, created_by, invoice_number, invoice_pdf_url, name, description, target_budget, job_value, billing_amount, fee_management_percent, fee_management, subtotal_amount, dpp_amount, ppn_percent, ppn_amount, grand_total, pph_percent, pph_amount, netto_amount, payment_status, current_income, current_expense, status, start_date, end_date)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 'active', ?, ?)`,
+      `INSERT INTO projects (company_id, created_by, client_user_id, invoice_number, invoice_pdf_url, name, description, target_budget, job_value, billing_amount, fee_management_percent, fee_management, client_cashback_percent, client_cashback_amount, subtotal_amount, dpp_amount, ppn_percent, ppn_amount, grand_total, pph_percent, pph_amount, netto_amount, payment_status, current_income, current_expense, status, start_date, end_date)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 'active', ?, ?)`,
       [
         companyId,
         userId,
+        clientUid,
         invNumber,
         invPdfUrl,
         name.trim(),
@@ -169,6 +192,8 @@ export const ProjectService = {
         fin.billing_amount,
         fin.fee_management_percent,
         fin.fee_management,
+        fin.client_cashback_percent,
+        fin.client_cashback_amount,
         fin.subtotal_amount,
         fin.dpp_amount,
         fin.ppn_percent,
@@ -187,6 +212,7 @@ export const ProjectService = {
       id: insertRes.insertId,
       company_id: companyId,
       created_by: userId,
+      client_user_id: clientUid,
       invoice_number: invNumber,
       invoice_pdf_url: invPdfUrl,
       name: name.trim(),
@@ -215,7 +241,17 @@ export const ProjectService = {
     const projects = await db.query(sql, params);
     if (!projects || projects.length === 0) return [];
 
-    return projects.map(normalizeProjectRow);
+    const clientUsers = await db.query('SELECT id, name, email FROM users WHERE role = ?', ['client']);
+    const clientMap = new Map((clientUsers || []).map(u => [Number(u.id), u]));
+
+    return projects.map(p => {
+      const cu = p.client_user_id ? clientMap.get(Number(p.client_user_id)) : null;
+      return normalizeProjectRow({
+        ...p,
+        client_name: cu?.name || null,
+        client_email: cu?.email || null
+      });
+    });
   },
 
   async getProjectById(companyId, projectId) {
@@ -227,22 +263,44 @@ export const ProjectService = {
       throw new Error('Proyek tidak ditemukan');
     }
 
-    const normalized = normalizeProjectRow(projects[0]);
+    const raw = projects[0];
+    let clientName = null;
+    let clientEmail = null;
+    if (raw.client_user_id) {
+      const cu = await db.query('SELECT id, name, email FROM users WHERE id = ?', [raw.client_user_id]);
+      if (cu && cu.length > 0) {
+        clientName = cu[0].name;
+        clientEmail = cu[0].email;
+      }
+    }
 
-    // Fetch related transactions
-    const transactions = await db.query(
-      `SELECT t.*, u.name as user_name, w.name as wallet_name 
-       FROM transactions t 
-       LEFT JOIN users u ON t.user_id = u.id 
-       LEFT JOIN wallets w ON t.wallet_id = w.id 
-       WHERE t.project_id = ? 
-       ORDER BY t.id DESC`,
-      [projectId]
-    );
+    const normalized = normalizeProjectRow({
+      ...raw,
+      client_name: clientName,
+      client_email: clientEmail
+    });
+
+    // Fetch related transactions, documents, and client payment claims
+    const [transactions, documents, paymentClaims] = await Promise.all([
+      db.query(
+        `SELECT t.*, u.name as user_name, w.name as wallet_name 
+         FROM transactions t 
+         LEFT JOIN users u ON t.user_id = u.id 
+         LEFT JOIN wallets w ON t.wallet_id = w.id 
+         WHERE t.project_id = ? 
+         ORDER BY t.id DESC`,
+        [projectId]
+      ),
+      db.query('SELECT * FROM project_documents WHERE project_id = ? ORDER BY id DESC', [projectId]),
+      db.query('SELECT * FROM project_payment_claims WHERE project_id = ? ORDER BY id DESC', [projectId])
+    ]);
 
     return {
       ...normalized,
-      transactions: transactions || []
+      project: normalized,
+      transactions: transactions || [],
+      documents: documents || [],
+      payment_claims: paymentClaims || []
     };
   },
 
@@ -265,6 +323,9 @@ export const ProjectService = {
     const invPdfUrl = data.invoice_pdf_url !== undefined
       ? (data.invoice_pdf_url ? String(data.invoice_pdf_url).trim() : null)
       : p.invoice_pdf_url;
+    const clientUid = data.client_user_id !== undefined
+      ? (data.client_user_id ? Number(data.client_user_id) : null)
+      : (p.client_user_id ? Number(p.client_user_id) : null);
     const budget = data.target_budget !== undefined
       ? Math.max(0, Number(data.target_budget) || 0)
       : Number(p.target_budget || 0);
@@ -274,6 +335,7 @@ export const ProjectService = {
       billing_amount: data.billing_amount !== undefined ? data.billing_amount : p.billing_amount,
       fee_management_percent: data.fee_management_percent !== undefined ? data.fee_management_percent : p.fee_management_percent,
       fee_management: data.fee_management !== undefined ? data.fee_management : p.fee_management,
+      client_cashback_percent: data.client_cashback_percent !== undefined ? data.client_cashback_percent : p.client_cashback_percent,
       ppn_percent: data.ppn_percent !== undefined ? data.ppn_percent : p.ppn_percent,
       ppn_amount: data.ppn_amount !== undefined ? data.ppn_amount : p.ppn_amount,
       pph_percent: data.pph_percent !== undefined ? data.pph_percent : p.pph_percent,
@@ -284,9 +346,10 @@ export const ProjectService = {
       : (p.payment_status === 'paid' ? 'paid' : 'unpaid');
 
     await db.query(
-      `UPDATE projects SET invoice_number = ?, invoice_pdf_url = ?, name = ?, description = ?, target_budget = ?, job_value = ?, billing_amount = ?, fee_management_percent = ?, fee_management = ?, subtotal_amount = ?, dpp_amount = ?, ppn_percent = ?, ppn_amount = ?, grand_total = ?, pph_percent = ?, pph_amount = ?, netto_amount = ?, payment_status = ?
+      `UPDATE projects SET client_user_id = ?, invoice_number = ?, invoice_pdf_url = ?, name = ?, description = ?, target_budget = ?, job_value = ?, billing_amount = ?, fee_management_percent = ?, fee_management = ?, client_cashback_percent = ?, client_cashback_amount = ?, subtotal_amount = ?, dpp_amount = ?, ppn_percent = ?, ppn_amount = ?, grand_total = ?, pph_percent = ?, pph_amount = ?, netto_amount = ?, payment_status = ?
        WHERE id = ? AND company_id = ?`,
       [
+        clientUid,
         invNumber,
         invPdfUrl,
         name,
@@ -296,6 +359,8 @@ export const ProjectService = {
         fin.billing_amount,
         fin.fee_management_percent,
         fin.fee_management,
+        fin.client_cashback_percent,
+        fin.client_cashback_amount,
         fin.subtotal_amount,
         fin.dpp_amount,
         fin.ppn_percent,
@@ -312,6 +377,7 @@ export const ProjectService = {
 
     return normalizeProjectRow({
       ...p,
+      client_user_id: clientUid,
       invoice_number: invNumber,
       invoice_pdf_url: invPdfUrl,
       name,
@@ -498,5 +564,244 @@ export const ProjectService = {
     );
 
     return { id: projectId, status };
+  },
+
+  // ======================= PROJECT DOCUMENTS =======================
+  async getDocuments(projectId) {
+    const rows = await db.query(
+      'SELECT * FROM project_documents WHERE project_id = ? ORDER BY id DESC',
+      [projectId]
+    );
+    return rows || [];
+  },
+
+  async addDocument(companyId, projectId, userId, { title, file_name, file_url, file_type, file_size = 0 }) {
+    const projects = await db.query(
+      'SELECT id FROM projects WHERE id = ? AND company_id = ?',
+      [projectId, companyId]
+    );
+    if (!projects || projects.length === 0) {
+      throw new Error('Proyek tidak ditemukan');
+    }
+    if (!file_url || !file_name) {
+      throw new Error('File dokumen wajib diunggah');
+    }
+    const cleanTitle = (title && String(title).trim()) || String(file_name);
+    const res = await db.query(
+      'INSERT INTO project_documents (project_id, uploaded_by, title, file_name, file_url, file_type, file_size) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [projectId, userId, cleanTitle, file_name, file_url, file_type || 'pdf', Number(file_size) || 0]
+    );
+    return {
+      id: res.insertId,
+      project_id: Number(projectId),
+      uploaded_by: userId,
+      title: cleanTitle,
+      file_name,
+      file_url,
+      file_type: file_type || 'pdf',
+      file_size: Number(file_size) || 0
+    };
+  },
+
+  async deleteDocument(companyId, projectId, docId) {
+    const projects = await db.query(
+      'SELECT id FROM projects WHERE id = ? AND company_id = ?',
+      [projectId, companyId]
+    );
+    if (!projects || projects.length === 0) {
+      throw new Error('Proyek tidak ditemukan');
+    }
+    const docs = await db.query('SELECT * FROM project_documents WHERE id = ? AND project_id = ?', [docId, projectId]);
+    if (!docs || docs.length === 0) {
+      throw new Error('Dokumen tidak ditemukan');
+    }
+    const doc = docs[0];
+    await db.query('DELETE FROM project_documents WHERE id = ?', [docId]);
+    return { success: true, id: Number(docId), file_url: doc.file_url };
+  },
+
+  // ======================= CLIENT PORTAL & PAYMENT CLAIMS =======================
+  async getClientProjects(clientUserId) {
+    const rows = await db.query(
+      'SELECT * FROM projects WHERE client_user_id = ? ORDER BY id DESC',
+      [clientUserId]
+    );
+    const projects = (rows || []).map(normalizeProjectRow);
+    let paidCount = 0;
+    let unpaidCount = 0;
+    let totalGrandTotal = 0;
+    let totalCashback = 0;
+
+    for (const p of projects) {
+      if (p.payment_status === 'paid') paidCount++;
+      else unpaidCount++;
+      totalGrandTotal += p.grand_total;
+      totalCashback += p.client_cashback_amount;
+    }
+
+    return {
+      summary: {
+        total_projects: projects.length,
+        paid_count: paidCount,
+        unpaid_count: unpaidCount,
+        total_grand_total: totalGrandTotal,
+        total_cashback: totalCashback
+      },
+      projects
+    };
+  },
+
+  async getClientProjectById(clientUserId, projectId) {
+    const rows = await db.query(
+      'SELECT * FROM projects WHERE id = ? AND client_user_id = ?',
+      [projectId, clientUserId]
+    );
+    if (!rows || rows.length === 0) {
+      throw new Error('Akses ditolak: Proyek tidak ditemukan untuk akun client ini');
+    }
+    const project = normalizeProjectRow(rows[0]);
+    const [transactions, documents, paymentClaims] = await Promise.all([
+      db.query(
+        'SELECT id, type, amount, transaction_date, notes, receipt_url, created_at FROM transactions WHERE project_id = ? ORDER BY id DESC',
+        [projectId]
+      ),
+      db.query('SELECT * FROM project_documents WHERE project_id = ? ORDER BY id DESC', [projectId]),
+      db.query('SELECT * FROM project_payment_claims WHERE project_id = ? ORDER BY id DESC', [projectId])
+    ]);
+
+    return {
+      project,
+      transactions: transactions || [],
+      documents: documents || [],
+      payment_claims: paymentClaims || []
+    };
+  },
+
+  async submitPaymentClaim(clientUserId, projectId, { amount, transfer_date = null, proof_url, notes = '' }) {
+    const parsedAmount = Number(amount);
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+      throw new Error('Nominal transfer harus lebih besar dari 0');
+    }
+    if (!proof_url) {
+      throw new Error('Bukti transfer wajib diunggah');
+    }
+
+    const rows = await db.query(
+      'SELECT * FROM projects WHERE id = ? AND client_user_id = ?',
+      [projectId, clientUserId]
+    );
+    if (!rows || rows.length === 0) {
+      throw new Error('Akses ditolak: Proyek tidak ditemukan untuk akun client ini');
+    }
+    const project = rows[0];
+    const txDate = transfer_date || getWibDateString();
+
+    const res = await db.query(
+      'INSERT INTO project_payment_claims (project_id, company_id, client_user_id, amount, transfer_date, proof_url, notes, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      [projectId, project.company_id, clientUserId, parsedAmount, txDate, proof_url, notes ? String(notes).trim() : '', 'pending']
+    );
+
+    return {
+      id: res.insertId,
+      project_id: Number(projectId),
+      company_id: project.company_id,
+      client_user_id: clientUserId,
+      amount: parsedAmount,
+      transfer_date: txDate,
+      proof_url,
+      notes: notes ? String(notes).trim() : '',
+      status: 'pending'
+    };
+  },
+
+  async approvePaymentClaim(companyId, reviewerUserId, projectId, claimId, { wallet_id = null, mark_paid = false } = {}) {
+    return await db.transaction(async (trx) => {
+      const claimRows = await trx.query(
+        'SELECT * FROM project_payment_claims WHERE id = ? AND project_id = ? AND company_id = ?',
+        [claimId, projectId, companyId]
+      );
+      if (!claimRows || claimRows.length === 0) {
+        throw new Error('Data konfirmasi pembayaran tidak ditemukan');
+      }
+      const claim = claimRows[0];
+      if (claim.status !== 'pending') {
+        throw new Error('Konfirmasi pembayaran ini sudah diproses sebelumnya');
+      }
+
+      const projRows = await trx.query('SELECT * FROM projects WHERE id = ? AND company_id = ?', [projectId, companyId]);
+      if (!projRows || projRows.length === 0) {
+        throw new Error('Proyek tidak ditemukan');
+      }
+      const project = projRows[0];
+
+      // Pick company wallet
+      let targetWallet = null;
+      if (wallet_id) {
+        const wRows = await trx.query('SELECT * FROM wallets WHERE id = ? AND company_id = ? AND scope = "company"', [wallet_id, companyId]);
+        if (wRows && wRows.length > 0) targetWallet = wRows[0];
+      }
+      if (!targetWallet) {
+        const wRows = await trx.query('SELECT * FROM wallets WHERE company_id = ? AND scope = "company" ORDER BY id ASC LIMIT 1', [companyId]);
+        if (wRows && wRows.length > 0) targetWallet = wRows[0];
+      }
+      if (!targetWallet) {
+        throw new Error('Dompet kas perusahaan belum tersedia');
+      }
+
+      const amount = Number(claim.amount);
+      const newWalletBal = Number(targetWallet.balance) + amount;
+      const newProjectIncome = Number(project.current_income) + amount;
+
+      await trx.query('UPDATE wallets SET balance = ? WHERE id = ?', [newWalletBal, targetWallet.id]);
+
+      const nextPayStatus = mark_paid ? 'paid' : project.payment_status;
+      await trx.query(
+        'UPDATE projects SET current_income = ?, payment_status = ? WHERE id = ?',
+        [newProjectIncome, nextPayStatus, projectId]
+      );
+
+      const txNotes = claim.notes
+        ? `Pembayaran Client (ACC): ${claim.notes}`
+        : `Pembayaran Client (ACC): ${project.name}`;
+
+      const txRes = await trx.query(
+        `INSERT INTO transactions (user_id, company_id, project_id, invoice_number, wallet_id, category_id, type, amount, transaction_date, notes, receipt_url, scope)
+         VALUES (?, ?, ?, ?, ?, NULL, 'income', ?, ?, ?, ?, 'company')`,
+        [reviewerUserId, companyId, projectId, project.invoice_number || null, targetWallet.id, amount, claim.transfer_date, txNotes, claim.proof_url]
+      );
+
+      await trx.query(
+        'UPDATE project_payment_claims SET status = ?, reviewed_by = ?, reviewed_at = CURRENT_TIMESTAMP, transaction_id = ? WHERE id = ?',
+        ['approved', reviewerUserId, txRes.insertId, claimId]
+      );
+
+      return {
+        success: true,
+        claim_id: Number(claimId),
+        status: 'approved',
+        transaction_id: txRes.insertId,
+        wallet_balance: newWalletBal,
+        project_income: newProjectIncome,
+        payment_status: nextPayStatus
+      };
+    });
+  },
+
+  async rejectPaymentClaim(companyId, reviewerUserId, projectId, claimId, { review_notes = '' } = {}) {
+    const claimRows = await db.query(
+      'SELECT * FROM project_payment_claims WHERE id = ? AND project_id = ? AND company_id = ?',
+      [claimId, projectId, companyId]
+    );
+    if (!claimRows || claimRows.length === 0) {
+      throw new Error('Data konfirmasi pembayaran tidak ditemukan');
+    }
+    if (claimRows[0].status !== 'pending') {
+      throw new Error('Konfirmasi pembayaran ini sudah diproses sebelumnya');
+    }
+    await db.query(
+      'UPDATE project_payment_claims SET status = ?, reviewed_by = ?, reviewed_at = CURRENT_TIMESTAMP, review_notes = ? WHERE id = ?',
+      ['rejected', reviewerUserId, review_notes ? String(review_notes).trim() : 'Ditolak oleh tim perusahaan', claimId]
+    );
+    return { success: true, claim_id: Number(claimId), status: 'rejected' };
   }
 };

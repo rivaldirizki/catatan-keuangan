@@ -20,6 +20,7 @@ class ApiConstants {
   static const String companyJoin = '/company/join';
   static const String companyMembers = '/company/members';
   static const String companyCurrent = '/company/current';
+  static const String companyClients = '/company/clients';
   static const String companySummary = '/company/summary';
   static const String companyCashflowLedger = '/company/cashflow-ledger';
   static const String companyOutstandingProjects = '/company/outstanding-projects';
@@ -27,6 +28,7 @@ class ApiConstants {
   static const String syncVersion = '/sync/version';
   static const String uploadReceipt = '/uploads/receipt';
   static const String uploadInvoice = '/uploads/invoice';
+  static const String uploadProjectDocument = '/uploads/project-document';
 
   // Projects
   static const String projects = '/projects';
@@ -35,6 +37,10 @@ class ApiConstants {
   static String projectTransaction(int id) => '/projects/$id/transaction';
   static String projectStatus(int id) => '/projects/$id/status';
   static String projectPaymentStatus(int id) => '/projects/$id/payment-status';
+  static String projectDocuments(int id) => '/projects/$id/documents';
+  static String projectDocumentDelete(int id, int docId) => '/projects/$id/documents/$docId';
+  static String projectClaimApprove(int id, int claimId) => '/projects/$id/payment-claims/$claimId/approve';
+  static String projectClaimReject(int id, int claimId) => '/projects/$id/payment-claims/$claimId/reject';
 
   // Wallets & Transactions
   static const String wallets = '/wallets';

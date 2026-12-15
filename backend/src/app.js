@@ -15,7 +15,8 @@ import { SavingService } from './services/saving.service.js';
 import { DebtService } from './services/debt.service.js';
 import { ChatService } from './services/chat.service.js';
 import { fcmService } from './services/fcm.service.js';
-import { authenticateJWT, requireAdmin } from './middleware/auth.middleware.js';
+import { authenticateJWT, requireAdmin, requireClient } from './middleware/auth.middleware.js';
+import { hashPassword } from './services/auth.service.js';
 import { rateLimiter } from './middleware/rate_limit.middleware.js';
 import { AdminController } from './controllers/admin.controller.js';
 import { getWibDateString } from './utils/wib_date.js';
@@ -44,6 +45,11 @@ if (!fs.existsSync(uploadsReceiptsDir)) {
 const uploadsInvoicesDir = path.join(__dirname, '..', 'uploads', 'invoices');
 if (!fs.existsSync(uploadsInvoicesDir)) {
   fs.mkdirSync(uploadsInvoicesDir, { recursive: true });
+}
+
+const uploadsProjectDocsDir = path.join(__dirname, '..', 'uploads', 'project-docs');
+if (!fs.existsSync(uploadsProjectDocsDir)) {
+  fs.mkdirSync(uploadsProjectDocsDir, { recursive: true });
 }
 
 const storage = multer.diskStorage({
@@ -104,6 +110,31 @@ const uploadInvoice = multer({
       cb(null, true);
     } else {
       cb(new Error('File invoice harus berformat PDF'));
+    }
+  }
+});
+
+const projectDocStorage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, uploadsProjectDocsDir);
+  },
+  filename: (req, file, cb) => {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+    const ext = path.extname(file.originalname).toLowerCase() || '';
+    cb(null, `doc-${uniqueSuffix}${ext}`);
+  }
+});
+
+const uploadProjectDoc = multer({
+  storage: projectDocStorage,
+  limits: { fileSize: 15 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase();
+    const allowedExts = ['.pdf', '.xlsx', '.xls', '.png', '.jpg', '.jpeg'];
+    if (allowedExts.includes(ext)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Format dokumen harus PDF, Excel (.xlsx/.xls), PNG, atau JPG'));
     }
   }
 });
@@ -467,6 +498,161 @@ app.post('/api/v1/uploads/invoice', authenticateJWT, uploadInvoice.single('file'
   }
   const invoicePdfUrl = `/uploads/invoices/${req.file.filename}`;
   res.status(201).json({ invoice_pdf_url: invoicePdfUrl });
+});
+
+app.post('/api/v1/uploads/project-document', authenticateJWT, uploadProjectDoc.single('file'), (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ error: 'File dokumen wajib diunggah' });
+  }
+  const ext = path.extname(req.file.originalname).toLowerCase().replace('.', '') || 'pdf';
+  res.status(201).json({
+    file_url: `/uploads/project-docs/${req.file.filename}`,
+    file_name: req.file.originalname,
+    file_type: ext,
+    file_size: req.file.size
+  });
+});
+
+// ======================= PROJECT DOCUMENTS & PAYMENT CLAIMS =======================
+app.get('/api/v1/projects/:id/documents', authenticateJWT, async (req, res) => {
+  try {
+    const docs = await ProjectService.getDocuments(Number(req.params.id));
+    res.json(docs);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.post('/api/v1/projects/:id/documents', authenticateJWT, async (req, res) => {
+  try {
+    const user = await AuthService.getUserById(req.user.id);
+    if (!user || !user.company_id) return res.status(400).json({ error: 'Pengguna belum terhubung ke perusahaan' });
+    const doc = await ProjectService.addDocument(user.company_id, Number(req.params.id), user.id, req.body);
+    res.status(201).json(doc);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.delete('/api/v1/projects/:id/documents/:docId', authenticateJWT, async (req, res) => {
+  try {
+    const user = await AuthService.getUserById(req.user.id);
+    if (!user || !user.company_id) return res.status(400).json({ error: 'Pengguna belum terhubung ke perusahaan' });
+    const result = await ProjectService.deleteDocument(user.company_id, Number(req.params.id), Number(req.params.docId));
+    if (result.file_url && result.file_url.startsWith('/uploads/project-docs/')) {
+      const fp = path.join(__dirname, '..', result.file_url);
+      if (fs.existsSync(fp)) fs.unlinkSync(fp);
+    }
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.post('/api/v1/projects/:id/payment-claims/:claimId/approve', authenticateJWT, async (req, res) => {
+  try {
+    const user = await AuthService.getUserById(req.user.id);
+    if (!user || !user.company_id) return res.status(400).json({ error: 'Pengguna belum terhubung ke perusahaan' });
+    const result = await ProjectService.approvePaymentClaim(
+      user.company_id,
+      user.id,
+      Number(req.params.id),
+      Number(req.params.claimId),
+      req.body || {}
+    );
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.post('/api/v1/projects/:id/payment-claims/:claimId/reject', authenticateJWT, async (req, res) => {
+  try {
+    const user = await AuthService.getUserById(req.user.id);
+    if (!user || !user.company_id) return res.status(400).json({ error: 'Pengguna belum terhubung ke perusahaan' });
+    const result = await ProjectService.rejectPaymentClaim(
+      user.company_id,
+      user.id,
+      Number(req.params.id),
+      Number(req.params.claimId),
+      req.body || {}
+    );
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// ======================= COMPANY CLIENTS MANAGEMENT =======================
+app.get('/api/v1/company/clients', authenticateJWT, async (req, res) => {
+  try {
+    const user = await AuthService.getUserById(req.user.id);
+    if (!user || !user.company_id) return res.json([]);
+    const clients = await db.query(
+      'SELECT id, name, email, role, company_id, created_at FROM users WHERE role = ? AND company_id = ? ORDER BY id DESC',
+      ['client', user.company_id]
+    );
+    res.json(clients || []);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/v1/company/clients', authenticateJWT, async (req, res) => {
+  try {
+    const user = await AuthService.getUserById(req.user.id);
+    if (!user || !user.company_id) return res.status(400).json({ error: 'Pengguna belum terhubung ke perusahaan' });
+    const { name, email, password } = req.body;
+    if (!name || !email || !password) {
+      return res.status(400).json({ error: 'Nama, email, dan password client wajib diisi' });
+    }
+    const existing = await db.query('SELECT id FROM users WHERE email = ?', [email.trim().toLowerCase()]);
+    if (existing && existing.length > 0) {
+      return res.status(400).json({ error: 'Email client sudah terdaftar' });
+    }
+    const pwHash = hashPassword(password);
+    const ins = await db.query(
+      'INSERT INTO users (name, email, password_hash, role, company_id) VALUES (?, ?, ?, ?, ?)',
+      [name.trim(), email.trim().toLowerCase(), pwHash, 'client', user.company_id]
+    );
+    res.status(201).json({
+      id: ins.insertId,
+      name: name.trim(),
+      email: email.trim().toLowerCase(),
+      role: 'client',
+      company_id: user.company_id
+    });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// ======================= CLIENT PORTAL ROUTES (outstanding.linc-indo.com) =======================
+app.get('/api/v1/client/projects', authenticateJWT, requireClient, async (req, res) => {
+  try {
+    const data = await ProjectService.getClientProjects(req.user.id);
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/v1/client/projects/:id', authenticateJWT, requireClient, async (req, res) => {
+  try {
+    const data = await ProjectService.getClientProjectById(req.user.id, Number(req.params.id));
+    res.json(data);
+  } catch (err) {
+    res.status(403).json({ error: err.message });
+  }
+});
+
+app.post('/api/v1/client/projects/:id/payment-claims', authenticateJWT, requireClient, async (req, res) => {
+  try {
+    const claim = await ProjectService.submitPaymentClaim(req.user.id, Number(req.params.id), req.body);
+    res.status(201).json(claim);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
 });
 
 app.get('/api/v1/company/cashflow-ledger', authenticateJWT, async (req, res) => {

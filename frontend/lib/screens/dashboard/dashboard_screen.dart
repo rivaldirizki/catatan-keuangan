@@ -6012,6 +6012,8 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
     final initJobVal = (existing?.jobValue ?? 0) > 0 ? existing!.jobValue : (existing?.billingAmount ?? 0);
     final jobValueCtrl = TextEditingController(text: initJobVal > 0 ? fmt.format(initJobVal) : '');
     final feeMgtCtrl = TextEditingController(text: (existing?.feeManagement ?? 0) > 0 ? fmt.format(existing!.feeManagement) : '');
+    final cashbackPctCtrl = TextEditingController(text: (existing?.clientCashbackPercent ?? 0) > 0 ? existing!.clientCashbackPercent.toString() : '');
+    int? selectedClientUserId = existing?.clientUserId;
     String paymentStatus = existing?.paymentStatus ?? 'unpaid';
     String? existingPdfUrl = existing?.invoicePdfUrl;
     PlatformFile? pickedPdf;
@@ -6024,8 +6026,12 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) {
+          final financeList = ctx.watch<FinanceProvider>();
+          final clients = financeList.companyClients;
           final jobVal = int.tryParse(jobValueCtrl.text.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
           final feeMgtVal = int.tryParse(feeMgtCtrl.text.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+          final cashbackPct = (double.tryParse(cashbackPctCtrl.text.replaceAll(',', '.')) ?? 0).clamp(0.0, 100.0);
+          final cashbackVal = ((feeMgtVal * cashbackPct) / 100).round();
           final subtotalVal = jobVal + feeMgtVal;
           final dppVal = ((11 / 12) * subtotalVal).round();
           final ppnVal = (0.12 * dppVal).round();
@@ -6244,6 +6250,109 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                       ),
                     ],
                   ),
+                  const SizedBox(height: 12),
+
+                  // Client & Cashback Client
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DropdownButtonFormField<int?>(
+                          initialValue: clients.any((c) => int.tryParse(c['id']?.toString() ?? '') == selectedClientUserId)
+                              ? selectedClientUserId
+                              : null,
+                          decoration: InputDecoration(
+                            labelText: 'Client Proyek (outstanding.linc-indo.com)',
+                            filled: true,
+                            fillColor: const Color(0xFFF2F2F7),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                          ),
+                          items: [
+                            const DropdownMenuItem<int?>(value: null, child: Text('Belum ditentukan')),
+                            ...clients.map((c) => DropdownMenuItem<int?>(
+                              value: int.tryParse(c['id']?.toString() ?? ''),
+                              child: Text('${c['name']}', overflow: TextOverflow.ellipsis),
+                            )),
+                          ],
+                          onChanged: (v) => setModalState(() => selectedClientUserId = v),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      IconButton(
+                        onPressed: () async {
+                          final cNameCtrl = TextEditingController();
+                          final cEmailCtrl = TextEditingController();
+                          final cPassCtrl = TextEditingController();
+                          final created = await showDialog<Map<String, dynamic>?>(
+                            context: ctx,
+                            builder: (dCtx) => AlertDialog(
+                              title: const Text('Buat Akun Client Baru', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                              content: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  TextField(controller: cNameCtrl, decoration: const InputDecoration(labelText: 'Nama Client')),
+                                  TextField(controller: cEmailCtrl, decoration: const InputDecoration(labelText: 'Email Login')),
+                                  TextField(controller: cPassCtrl, decoration: const InputDecoration(labelText: 'Password')),
+                                ],
+                              ),
+                              actions: [
+                                TextButton(onPressed: () => Navigator.pop(dCtx), child: const Text('Batal')),
+                                ElevatedButton(
+                                  onPressed: () async {
+                                    if (cNameCtrl.text.trim().isEmpty || cEmailCtrl.text.trim().isEmpty || cPassCtrl.text.isEmpty) return;
+                                    final res = await context.read<FinanceProvider>().createCompanyClient(
+                                      name: cNameCtrl.text.trim(),
+                                      email: cEmailCtrl.text.trim(),
+                                      password: cPassCtrl.text,
+                                    );
+                                    if (dCtx.mounted) Navigator.pop(dCtx, res);
+                                  },
+                                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F766E), foregroundColor: Colors.white),
+                                  child: const Text('Buat'),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (created != null && created['id'] != null) {
+                            setModalState(() => selectedClientUserId = int.tryParse(created['id'].toString()));
+                          }
+                        },
+                        icon: const Icon(Icons.person_add_alt_1_rounded, color: Color(0xFF0F766E)),
+                        tooltip: 'Tambah Akun Client',
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: cashbackPctCtrl,
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          onChanged: (_) => setModalState(() {}),
+                          decoration: InputDecoration(
+                            labelText: 'Cashback Client (% dari Fee Mgt)',
+                            suffixText: '%',
+                            filled: true,
+                            fillColor: const Color(0xFFF2F2F7),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF0FDF4),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFBBF7D0)),
+                        ),
+                        child: Text(
+                          'Cashback: ${_formatRupiah(cashbackVal)}',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.incomeGreen),
+                        ),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 16),
 
                   ElevatedButton(
@@ -6293,6 +6402,8 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                               success = await finance.updateProject(existing.id, {
                                 'invoice_number': invoiceCtrl.text.trim().isNotEmpty ? invoiceCtrl.text.trim() : null,
                                 'invoice_pdf_url': finalPdfUrl,
+                                'client_user_id': selectedClientUserId,
+                                'client_cashback_percent': cashbackPct,
                                 'name': name,
                                 'description': descCtrl.text.trim().isNotEmpty ? descCtrl.text.trim() : null,
                                 'target_budget': budget,
@@ -6305,6 +6416,8 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                               success = await finance.createProject(
                                 invoiceNumber: invoiceCtrl.text.trim().isNotEmpty ? invoiceCtrl.text.trim() : null,
                                 invoicePdfUrl: finalPdfUrl,
+                                clientUserId: selectedClientUserId,
+                                clientCashbackPercent: cashbackPct,
                                 name: name,
                                 description: descCtrl.text.trim().isNotEmpty ? descCtrl.text.trim() : null,
                                 targetBudget: budget,
@@ -7179,6 +7292,8 @@ class _ProjectDetailBottomSheetState extends State<_ProjectDetailBottomSheet> {
   Widget build(BuildContext context) {
     final proj = _projectDetails?['project'] as Map<String, dynamic>?;
     final transactions = (_projectDetails?['transactions'] as List<dynamic>?) ?? [];
+    final documents = (_projectDetails?['documents'] as List<dynamic>?) ?? [];
+    final paymentClaims = (_projectDetails?['payment_claims'] as List<dynamic>?) ?? [];
 
     final name = proj?['name']?.toString() ?? widget.project.name;
     final description = proj?['description']?.toString() ?? widget.project.description;
@@ -7263,6 +7378,15 @@ class _ProjectDetailBottomSheetState extends State<_ProjectDetailBottomSheet> {
                   _buildDetailTaxRow('PPh 22 (1,5%)', '- ${_formatRupiah(int.tryParse(proj?['pph_amount']?.toString() ?? '') ?? widget.project.pphAmount)}', valueColor: AppTheme.expenseRed),
                   const Divider(height: 12),
                   _buildDetailTaxRow('Netto Diterima', _formatRupiah(int.tryParse(proj?['netto_amount']?.toString() ?? '') ?? widget.project.nettoAmount), isBold: true, valueColor: AppTheme.incomeGreen),
+                  if ((proj?['client_name']?.toString() ?? widget.project.clientName ?? '').isNotEmpty) ...[
+                    const Divider(height: 12),
+                    _buildDetailTaxRow('Client', proj?['client_name']?.toString() ?? widget.project.clientName ?? '-'),
+                    _buildDetailTaxRow(
+                      'Cashback Client (${proj?['client_cashback_percent'] ?? widget.project.clientCashbackPercent}%)',
+                      _formatRupiah(int.tryParse(proj?['client_cashback_amount']?.toString() ?? '') ?? widget.project.clientCashbackAmount),
+                      valueColor: const Color(0xFF0F766E),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -7367,6 +7491,225 @@ class _ProjectDetailBottomSheetState extends State<_ProjectDetailBottomSheet> {
               ],
             ),
           ),
+          // Konfirmasi Pembayaran Client (ACC / Tolak)
+          if (paymentClaims.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            const Text('Konfirmasi Pembayaran Client', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary)),
+            const SizedBox(height: 8),
+            ...paymentClaims.map((rawClaim) {
+              final claim = rawClaim as Map<String, dynamic>;
+              final claimId = int.tryParse(claim['id']?.toString() ?? '') ?? 0;
+              final claimAmt = int.tryParse(claim['amount']?.toString() ?? '0') ?? 0;
+              final claimStatus = claim['status']?.toString() ?? 'pending';
+              final transferDate = claim['transfer_date']?.toString().split('T')[0] ?? '';
+              final proofUrl = claim['proof_url']?.toString() ?? '';
+              final claimNotes = claim['notes']?.toString() ?? '';
+              final isPending = claimStatus == 'pending';
+              final badgeColor = claimStatus == 'approved'
+                  ? AppTheme.incomeGreen
+                  : (claimStatus == 'rejected' ? AppTheme.expenseRed : AppTheme.warningOrange);
+
+              return Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: isPending ? AppTheme.warningOrange.withValues(alpha: 0.45) : const Color(0xFFE2E8F0)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(_formatRupiah(claimAmt), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(color: badgeColor.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(6)),
+                          child: Text(
+                            claimStatus == 'approved' ? 'ACC / Masuk Kas' : (claimStatus == 'rejected' ? 'Ditolak' : 'Menunggu ACC'),
+                            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: badgeColor),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text('Tgl Transfer: $transferDate${claimNotes.isNotEmpty ? " • $claimNotes" : ""}', style: const TextStyle(fontSize: 11.5, color: AppTheme.textSecondary)),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        if (proofUrl.isNotEmpty)
+                          TextButton.icon(
+                            onPressed: () {
+                              if (proofUrl.toLowerCase().endsWith('.pdf')) {
+                                final fullUrl = '${ApiConstants.baseUrl.replaceAll('/api/v1', '')}$proofUrl';
+                                Clipboard.setData(ClipboardData(text: fullUrl));
+                                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Link bukti PDF disalin: $fullUrl')));
+                              } else {
+                                ReceiptUploadHelper.showReceiptZoomDialog(context, proofUrl);
+                              }
+                            },
+                            icon: const Icon(Icons.visibility_outlined, size: 16),
+                            label: const Text('Lihat Bukti', style: TextStyle(fontSize: 12)),
+                          ),
+                        const Spacer(),
+                        if (isPending) ...[
+                          TextButton(
+                            onPressed: () async {
+                              final finance = context.read<FinanceProvider>();
+                              final ok = await finance.rejectPaymentClaim(widget.project.id, claimId, reason: 'Bukti tidak sesuai');
+                              if (ok && mounted) _fetchDetails();
+                            },
+                            style: TextButton.styleFrom(foregroundColor: AppTheme.expenseRed),
+                            child: const Text('Tolak', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                          ),
+                          const SizedBox(width: 6),
+                          ElevatedButton(
+                            onPressed: () async {
+                              final finance = context.read<FinanceProvider>();
+                              final messenger = ScaffoldMessenger.of(context);
+                              final ok = await finance.approvePaymentClaim(widget.project.id, claimId, markPaid: true);
+                              if (ok && mounted) {
+                                _fetchDetails();
+                                messenger.showSnackBar(
+                                  const SnackBar(content: Text('Pembayaran di-ACC & dicatat ke kas proyek!')),
+                                );
+                              }
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppTheme.incomeGreen,
+                              foregroundColor: Colors.white,
+                              minimumSize: const Size(0, 34),
+                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                            ),
+                            child: const Text('ACC & Catat Kas', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ],
+
+          // Dokumen Kelengkapan Proyek (PDF, Excel, PNG, JPG)
+          const SizedBox(height: 14),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Dokumen Kelengkapan (${documents.length})', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary)),
+              TextButton.icon(
+                onPressed: () async {
+                  final auth = context.read<AuthProvider>();
+                  final finance = context.read<FinanceProvider>();
+                  final files = await FilePicker.pickFiles(
+                    type: FileType.custom,
+                    allowedExtensions: ['pdf', 'xlsx', 'xls', 'png', 'jpg', 'jpeg'],
+                  );
+                  if (files.isEmpty || !mounted) return;
+                  final f = files.first;
+                  final titleCtrl = TextEditingController(text: f.name);
+                  if (!context.mounted) return;
+                  final confirmed = await showDialog<bool>(
+                    context: context,
+                    builder: (dCtx) => AlertDialog(
+                      title: const Text('Simpan Dokumen Proyek', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                      content: TextField(controller: titleCtrl, decoration: const InputDecoration(labelText: 'Nama / Keterangan Dokumen')),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(dCtx, false), child: const Text('Batal')),
+                        ElevatedButton(
+                          onPressed: () => Navigator.pop(dCtx, true),
+                          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F766E), foregroundColor: Colors.white),
+                          child: const Text('Upload'),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (confirmed != true || !mounted) return;
+                  final bytes = await f.readAsBytes();
+                  final upRes = await auth.apiClient.postMultipart(
+                    ApiConstants.uploadProjectDocument,
+                    (!kIsWeb && f.path != null) ? File(f.path!) : null,
+                    bytes: bytes,
+                    filename: f.name,
+                  );
+                  final ok = await finance.addProjectDocument(widget.project.id, {
+                    'title': titleCtrl.text.trim().isNotEmpty ? titleCtrl.text.trim() : f.name,
+                    'file_name': upRes['file_name'],
+                    'file_url': upRes['file_url'],
+                    'file_type': upRes['file_type'],
+                    'file_size': upRes['file_size'],
+                  });
+                  if (ok && mounted) _fetchDetails();
+                },
+                icon: const Icon(Icons.upload_file_rounded, size: 16),
+                label: const Text('+ Dokumen', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+              ),
+            ],
+          ),
+          if (documents.isEmpty)
+            const Text('Belum ada dokumen kelengkapan (PDF, Excel, PNG, JPG).', style: TextStyle(fontSize: 11.5, color: AppTheme.textSecondary))
+          else
+            ...documents.map((rawDoc) {
+              final doc = rawDoc as Map<String, dynamic>;
+              final docId = int.tryParse(doc['id']?.toString() ?? '') ?? 0;
+              final title = doc['title']?.toString() ?? doc['file_name']?.toString() ?? 'Dokumen';
+              final fType = (doc['file_type']?.toString() ?? 'pdf').toUpperCase();
+              final fUrl = doc['file_url']?.toString() ?? '';
+              return Container(
+                margin: const EdgeInsets.only(bottom: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                      decoration: BoxDecoration(color: const Color(0xFF0F766E).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(6)),
+                      child: Text(fType, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFF0F766E))),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600))),
+                    IconButton(
+                      onPressed: () async {
+                        final messenger = ScaffoldMessenger.of(context);
+                        final fullUrl = '${ApiConstants.baseUrl.replaceAll('/api/v1', '')}$fUrl';
+                        if (['PNG', 'JPG', 'JPEG'].contains(fType)) {
+                          ReceiptUploadHelper.showReceiptZoomDialog(context, fUrl);
+                        } else if (kIsWeb) {
+                          await Clipboard.setData(ClipboardData(text: fullUrl));
+                          if (mounted) messenger.showSnackBar(SnackBar(content: Text('Link dokumen disalin: $fullUrl')));
+                        } else {
+                          final resp = await http.get(Uri.parse(fullUrl));
+                          final dir = await getTemporaryDirectory();
+                          final file = File('${dir.path}/doc_$docId.${fType.toLowerCase()}');
+                          await file.writeAsBytes(resp.bodyBytes);
+                          await OpenFilex.open(file.path);
+                        }
+                      },
+                      icon: const Icon(Icons.open_in_new_rounded, size: 17, color: Color(0xFF0F766E)),
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                    ),
+                    IconButton(
+                      onPressed: () async {
+                        final ok = await context.read<FinanceProvider>().deleteProjectDocument(widget.project.id, docId);
+                        if (ok && mounted) _fetchDetails();
+                      },
+                      icon: const Icon(Icons.delete_outline_rounded, size: 17, color: AppTheme.expenseRed),
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                    ),
+                  ],
+                ),
+              );
+            }),
+
           const SizedBox(height: 16),
 
           // Riwayat Mutasi Kas Proyek

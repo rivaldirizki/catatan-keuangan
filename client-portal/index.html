@@ -3,450 +3,371 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Portal Client Proyek — LiNC Finance</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <title>Portal Proyek Client — LINC</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-cobalt': '#0026C0',
+        'success': '#059669',
+        'on-success': '#1C1C1C',
+        'success-container': '#D1FAE5',
+        'on-success-container': '#065F46',
+        'warning': '#D97706',
+        'on-warning': '#2A2A2A',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#92400E',
+        'light-primary': '#001886',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0026C0',
+        'light-on-primary-container': '#9AA6FF',
+        'light-secondary': '#006398',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#5BB8FE',
+        'light-on-secondary-container': '#00476E',
+        'light-tertiary': '#5C0600',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#840E01',
+        'light-on-tertiary-container': '#FF8D78',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8F9FF',
+        'light-on-background': '#0B1C30',
+        'light-surface': '#F8F9FF',
+        'light-surface-dim': '#CBDBF5',
+        'light-surface-bright': '#F8F9FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EFF4FF',
+        'light-surface-container': '#E5EEFF',
+        'light-surface-container-high': '#DCE9FF',
+        'light-surface-container-highest': '#D3E4FE',
+        'light-on-surface': '#0B1C30',
+        'light-surface-variant': '#E1E1F4',
+        'light-on-surface-variant': '#444655',
+        'light-outline': '#757686',
+        'light-outline-variant': '#C5C5D7',
+        'light-inverse-surface': '#213145',
+        'light-inverse-on-surface': '#EAF1FF',
+        'light-inverse-primary': '#BBC3FF',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#BBC3FF',
+        'dark-on-primary': '#001B95',
+        'dark-primary-container': '#0026C0',
+        'dark-on-primary-container': '#9AA6FF',
+        'dark-secondary': '#93CCFF',
+        'dark-on-secondary': '#003351',
+        'dark-secondary-container': '#3198DC',
+        'dark-on-secondary-container': '#001221',
+        'dark-tertiary': '#FFB4A6',
+        'dark-on-tertiary': '#660700',
+        'dark-tertiary-container': '#840E01',
+        'dark-on-tertiary-container': '#FF8D78',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#031427',
+        'dark-on-background': '#D3E4FE',
+        'dark-surface': '#031427',
+        'dark-surface-dim': '#031427',
+        'dark-surface-bright': '#2A3A4F',
+        'dark-surface-container-lowest': '#000F21',
+        'dark-surface-container-low': '#0B1C30',
+        'dark-surface-container': '#102034',
+        'dark-surface-container-high': '#1B2B3F',
+        'dark-surface-container-highest': '#26364A',
+        'dark-on-surface': '#D3E4FE',
+        'dark-surface-variant': '#444655',
+        'dark-on-surface-variant': '#C5C5D7',
+        'dark-outline': '#8F8FA1',
+        'dark-outline-variant': '#444655',
+        'dark-inverse-surface': '#D3E4FE',
+        'dark-inverse-on-surface': '#213145',
+        'dark-inverse-primary': '#354DDD',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'xs': '6px',
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['26px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-lg': ['17px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet" />
   <style>
-    :root {
-      --bg: #F8FAFC;
-      --card: #FFFFFF;
-      --border: #E2E8F0;
-      --text: #0F172A;
-      --muted: #64748B;
-      --primary: #0F766E;
-      --primary-dark: #115E59;
-      --primary-soft: #CCFBF1;
-      --green: #059669;
-      --green-soft: #D1FAE5;
-      --amber: #D97706;
-      --amber-soft: #FEF3C7;
-      --red: #DC2626;
-      --red-soft: #FEE2E2;
-      --radius: 16px;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    .tabular { font-variant-numeric: tabular-nums; }
-    .hidden { display: none !important; }
-
-    /* Login */
-    .login-wrap {
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      background: linear-gradient(135deg, #F0FDFA 0%, #F8FAFC 60%, #ECFEFF 100%);
-    }
-    .login-card {
-      width: 100%;
-      max-width: 420px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 22px;
-      padding: 32px 28px;
-      box-shadow: 0 20px 45px rgba(15, 118, 110, 0.08);
-    }
-    .brand-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 18px;
-    }
-    .brand-icon {
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, #0F4C5C, #0D9488);
-      color: #fff;
-      display: grid;
-      place-items: center;
-      font-weight: 800;
-      font-size: 16px;
-      letter-spacing: -0.5px;
-    }
-    .login-title { font-size: 22px; font-weight: 800; letter-spacing: -0.4px; margin-bottom: 6px; }
-    .login-sub { font-size: 13.5px; color: var(--muted); margin-bottom: 24px; }
-
-    .field { margin-bottom: 16px; }
-    .field label { display: block; font-size: 12.5px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
-    .input {
-      width: 100%;
-      min-height: 46px;
-      padding: 10px 14px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: #F8FAFC;
-      font-family: inherit;
-      font-size: 14px;
-      color: var(--text);
-      outline: none;
-      transition: border-color .15s, background .15s;
-    }
-    .input:focus { border-color: var(--primary); background: #fff; }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      min-height: 46px;
-      padding: 0 18px;
-      border-radius: 12px;
-      border: none;
-      font-family: inherit;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: opacity .15s, transform .1s;
-    }
-    .btn:active { transform: scale(0.99); }
-    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover { background: var(--primary-dark); }
-    .btn-outline { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
-    .btn-ghost { background: #F1F5F9; color: var(--text); }
-    .btn-sm { min-height: 36px; padding: 0 12px; font-size: 12.5px; border-radius: 9px; }
-
-    .alert-err {
-      background: var(--red-soft);
-      color: var(--red);
-      border: 1px solid #FECACA;
-      padding: 10px 14px;
-      border-radius: 12px;
-      font-size: 13px;
-      font-weight: 600;
-      margin-bottom: 16px;
-    }
-
-    /* App Layout */
-    .topbar {
-      background: var(--card);
-      border-bottom: 1px solid var(--border);
-      position: sticky;
-      top: 0;
-      z-index: 30;
-    }
-    .topbar-inner {
-      max-width: 1160px;
-      margin: 0 auto;
-      padding: 14px 20px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    .user-chip {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .container {
-      max-width: 1160px;
-      margin: 0 auto;
-      padding: 24px 20px 48px;
-    }
-
-    /* KPI Grid */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 14px;
-      margin-bottom: 22px;
-    }
-    .kpi-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px;
-    }
-    .kpi-card.highlight {
-      background: linear-gradient(135deg, #0F4C5C, #0D9488);
-      color: #fff;
-      border-color: transparent;
-    }
-    .kpi-label { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
-    .kpi-card.highlight .kpi-label { color: rgba(255,255,255,0.8); }
-    .kpi-val { font-size: 22px; font-weight: 800; letter-spacing: -0.4px; }
-
-    /* Filters */
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-    .pills { display: flex; flex-wrap: wrap; gap: 8px; }
-    .pill {
-      min-height: 36px;
-      padding: 0 14px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: #fff;
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--muted);
-      cursor: pointer;
-    }
-    .pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-
-    /* Project Cards */
-    .project-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
-      gap: 14px;
-    }
-    .proj-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      transition: border-color .15s, box-shadow .15s;
-    }
-    .proj-card:hover { border-color: #99F6E4; box-shadow: 0 8px 24px rgba(15, 118, 110, 0.06); }
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-    }
-    .badge-paid { background: var(--green-soft); color: var(--green); }
-    .badge-unpaid { background: var(--amber-soft); color: var(--amber); }
-    .badge-pending { background: var(--amber-soft); color: var(--amber); }
-    .badge-rejected { background: var(--red-soft); color: var(--red); }
-    .badge-teal { background: var(--primary-soft); color: var(--primary); }
-
-    .mini-stats {
-      background: #F8FAFC;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 12px;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-
-    /* Modal */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.52);
-      z-index: 50;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-    .modal {
-      width: 100%;
-      max-width: 820px;
-      max-height: 92vh;
-      overflow-y: auto;
-      background: #fff;
-      border-radius: 22px;
-      padding: 24px;
-      box-shadow: 0 25px 60px rgba(15, 23, 42, 0.25);
-    }
-    .modal-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 12px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 18px;
-    }
-    .section-title { font-size: 14px; font-weight: 700; margin: 18px 0 10px; color: var(--text); }
-    .kv-box {
-      background: #F8FAFC;
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
-    }
-    .kv-row {
-      display: flex;
-      justify-content: space-between;
-      padding: 5px 0;
-      font-size: 13px;
-    }
-    .kv-row.bold { font-weight: 800; font-size: 14px; border-top: 1px dashed var(--border); padding-top: 8px; margin-top: 4px; }
-
-    .list-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      background: #fff;
-      margin-bottom: 8px;
-    }
-
-    @media (max-width: 860px) {
-      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
-    }
-    @media (max-width: 520px) {
-      .kpi-grid { grid-template-columns: 1fr; }
-      .project-grid { grid-template-columns: 1fr; }
-      .modal { padding: 18px; }
-    }
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
   </style>
 </head>
-<body>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+
   <!-- LOGIN VIEW -->
-  <div id="loginView" class="login-wrap">
-    <div class="login-card">
-      <div class="brand-badge">
-        <div class="brand-icon">LiNC</div>
-        <div>
-          <div style="font-size:13px;font-weight:800;color:var(--primary)">PORTAL CLIENT</div>
-          <div style="font-size:11.5px;color:var(--muted)">outstanding.linc-indo.com</div>
-        </div>
+  <div id="loginView" class="min-h-screen flex items-center justify-center px-gutter-lg py-section bg-light-surface">
+    <div class="w-full max-w-[440px] bg-light-surface-container-lowest border border-light-outline-variant/60 shadow-sm rounded-md p-gutter-xl flex flex-col gap-gutter-lg">
+      <div class="flex items-center justify-between gap-gutter-md border-b border-light-outline-variant/50 pb-gutter-md">
+        <img id="loginLogoImg" alt="LINC — Learning &amp; Innovation Network Center" class="h-8 w-auto object-contain" />
+        <span class="px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-low border border-light-outline-variant/50 font-label text-label-sm text-light-primary-container">Client Workspace</span>
       </div>
-      <h1 class="login-title">Masuk ke Portal Proyek</h1>
-      <p class="login-sub">Pantau status tagihan, invoice PDF, dokumen kelengkapan, cashback, dan kirim bukti pembayaran.</p>
-      <div id="loginErr" class="alert-err hidden"></div>
-      <form id="loginForm">
-        <div class="field">
-          <label for="emailInput">Email Client</label>
-          <input id="emailInput" class="input" type="email" placeholder="nama@instansi.go.id" required />
-        </div>
-        <div class="field">
-          <label for="passInput">Password</label>
-          <input id="passInput" class="input" type="password" placeholder="Masukkan password" required />
-        </div>
-        <button id="loginBtn" class="btn btn-primary" style="width:100%" type="submit">Masuk</button>
+
+      <div class="flex flex-col gap-gutter-xs">
+        <h1 class="font-headline text-headline-lg text-light-on-surface">Masuk ke Portal Proyek</h1>
+        <p class="font-body text-body-md text-light-on-surface-variant">Pantau status pelunasan invoice, komisi cashback, dokumen progres, serta konfirmasi pembayaran bersama LINC.</p>
+      </div>
+
+      <div id="loginErr" hidden class="p-gutter-md rounded-sm bg-light-error-container text-light-on-error-container border border-light-error/30 font-label text-label-sm"></div>
+
+      <form id="loginForm" class="flex flex-col gap-gutter-md">
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-light-on-surface-variant">Email Client</span>
+          <input id="emailInput" type="email" placeholder="nama@instansi.go.id" required class="w-full rounded-sm border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary-container focus:ring-1 focus:ring-light-primary-container" />
+        </label>
+
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-light-on-surface-variant">Password</span>
+          <input id="passInput" type="password" placeholder="Masukkan password" required class="w-full rounded-sm border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary-container focus:ring-1 focus:ring-light-primary-container" />
+        </label>
+
+        <button id="loginBtn" type="submit" class="mt-gutter-xs w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-md rounded-sm bg-light-primary-container text-light-on-primary font-label text-label-lg hover:bg-light-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary-container transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">login</span>
+          <span>Masuk ke Workspace</span>
+        </button>
       </form>
     </div>
   </div>
 
-  <!-- DASHBOARD VIEW -->
-  <div id="appView" class="hidden">
-    <header class="topbar">
-      <div class="topbar-inner">
-        <div class="brand-badge" style="margin-bottom:0">
-          <div class="brand-icon" style="width:36px;height:36px;font-size:13px">LiNC</div>
-          <div>
-            <div style="font-size:14px;font-weight:800">Portal Proyek Client</div>
-            <div style="font-size:11.5px;color:var(--muted)">Monitoring Tagihan, Cashflow & Dokumen</div>
-          </div>
+  <!-- DASHBOARD WORKSPACE VIEW -->
+  <div id="appView" hidden class="min-h-screen flex flex-col">
+    <!-- Top App Header -->
+    <header class="bg-light-surface-container-lowest/95 border-b border-light-outline-variant/60 sticky top-0 z-20 backdrop-blur-sm">
+      <div class="max-w-[1200px] mx-auto px-page-margin py-gutter-md flex flex-wrap items-center justify-between gap-gutter-lg">
+        <div class="flex items-center gap-gutter-lg">
+          <img id="headerLogoImg" alt="LINC — Learning &amp; Innovation Network Center" class="h-8 w-auto object-contain" />
+          <span class="h-5 w-px bg-light-outline-variant" aria-hidden="true"></span>
+          <span class="font-label text-label-lg text-light-on-surface-variant" data-design-text-token="label-lg">Client Workspace</span>
         </div>
-        <div class="user-chip">
-          <div style="text-align:right">
-            <div id="userNameText" style="font-size:13px;font-weight:700">Client</div>
-            <div id="userEmailText" style="font-size:11px;color:var(--muted)">-</div>
+
+        <div class="flex items-center gap-gutter-sm">
+          <div class="flex items-center gap-gutter-md bg-light-surface-container-low px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant/50">
+            <div class="w-7 h-7 rounded-full bg-light-primary-container text-light-on-primary flex items-center justify-center font-label text-label-sm" aria-hidden="true">
+              <span id="userInitials" data-design-text-token="label-sm">CL</span>
+            </div>
+            <div class="flex items-center gap-gutter-sm">
+              <span id="userNameText" class="font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">Client</span>
+              <span id="userEmailText" class="hidden sm:inline font-mono text-mono-sm text-light-on-surface-variant" data-design-text-token="mono-sm">-</span>
+            </div>
           </div>
-          <button id="logoutBtn" class="btn btn-ghost btn-sm" type="button">Keluar</button>
+
+          <button id="logoutBtn" type="button" title="Keluar dari akun client" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant font-label text-label-sm hover:bg-light-error-container hover:text-light-on-error-container hover:border-light-error/30 transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">logout</span>
+            <span>Keluar</span>
+          </button>
         </div>
       </div>
     </header>
 
-    <main class="container">
-      <section class="kpi-grid">
-        <div class="kpi-card highlight">
-          <div class="kpi-label">Total Cashback Anda</div>
-          <div id="kpiCashback" class="kpi-val tabular">Rp 0</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Total Proyek</div>
-          <div id="kpiTotalProjects" class="kpi-val tabular">0</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Proyek Lunas</div>
-          <div id="kpiPaid" class="kpi-val tabular" style="color:var(--green)">0</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Belum Lunas</div>
-          <div id="kpiUnpaid" class="kpi-val tabular" style="color:var(--amber)">0</div>
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-[1200px] w-full mx-auto px-page-margin py-section flex flex-col gap-gutter-xl">
+      <!-- Page Title -->
+      <section class="flex flex-wrap items-end justify-between gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 class="font-headline text-display-lg text-light-on-surface text-balance" data-design-text-token="display-lg">Proyek &amp; Tagihan Anda</h1>
+          <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">Pantau status pelunasan invoice, komisi cashback, cashflow proyek, dokumen kelengkapan, serta kirim bukti pembayaran bersama LINC.</p>
         </div>
       </section>
 
-      <div class="toolbar">
-        <div class="pills" id="filterPills">
-          <button class="pill active" data-filter="all" type="button">Semua</button>
-          <button class="pill" data-filter="unpaid" type="button">Belum Lunas</button>
-          <button class="pill" data-filter="paid" type="button">Lunas</button>
-          <button class="pill" data-filter="active" type="button">Aktif</button>
-          <button class="pill" data-filter="completed" type="button">Selesai</button>
-        </div>
-        <input id="searchInput" class="input" style="max-width:290px;min-height:40px" type="search" placeholder="Cari no. invoice atau nama proyek..." />
-      </div>
+      <!-- KPI Summary Strip -->
+      <section class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch" aria-label="Ringkasan Keuangan Proyek">
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-light-surface-container-lowest border border-light-outline-variant/60 shadow-sm rounded p-gutter-xl flex flex-col justify-between gap-gutter-md">
+          <header class="flex items-center justify-between gap-gutter-sm">
+            <h2 class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Proyek Aktif &amp; Selesai</h2>
+            <span class="w-9 h-9 rounded-sm bg-light-surface-container-low text-light-primary-container flex items-center justify-center">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">folder_managed</span>
+            </span>
+          </header>
+          <div class="flex flex-col gap-gutter-xs">
+            <p id="kpi-project-count" class="font-headline text-headline-lg text-light-on-surface tabular-nums" data-design-text-token="headline-lg">0 Proyek</p>
+            <p id="kpi-project-sub" class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">0 Lunas • 0 Menunggu Pelunasan</p>
+          </div>
+        </article>
 
-      <section id="projectsGrid" class="project-grid"></section>
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-light-surface-container-lowest border border-light-outline-variant/60 shadow-sm rounded p-gutter-xl flex flex-col justify-between gap-gutter-md">
+          <header class="flex items-center justify-between gap-gutter-sm">
+            <h2 class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Total Nilai Proyek</h2>
+            <span class="w-9 h-9 rounded-sm bg-light-surface-container-low text-light-primary-container flex items-center justify-center">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">receipt_long</span>
+            </span>
+          </header>
+          <div class="flex flex-col gap-gutter-xs">
+            <p id="kpi-total-value" class="font-headline text-headline-lg text-light-on-surface tabular-nums" data-design-text-token="headline-lg">Rp 0</p>
+            <p id="kpi-total-sub" class="font-body text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">Sisa tagihan: Rp 0</p>
+          </div>
+        </article>
+
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-light-surface-container-low border border-light-outline-variant/60 shadow-sm rounded p-gutter-xl flex flex-col justify-between gap-gutter-md">
+          <header class="flex items-center justify-between gap-gutter-sm">
+            <h2 class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Total Komisi Cashback</h2>
+            <span class="w-9 h-9 rounded-sm bg-light-surface-container-lowest text-light-secondary flex items-center justify-center shadow-sm">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">savings</span>
+            </span>
+          </header>
+          <div class="flex flex-col gap-gutter-xs">
+            <p id="kpi-cashback-value" class="font-headline text-headline-lg text-light-primary-container tabular-nums" data-design-text-token="headline-lg">Rp 0</p>
+            <p id="kpi-cashback-sub" class="font-body text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">Rp 0 siap cair • Rp 0 estimasi</p>
+          </div>
+        </article>
+      </section>
+
+      <!-- Filter Bar -->
+      <section class="bg-light-surface-container-lowest border border-light-outline-variant/60 shadow-sm rounded p-gutter-lg" aria-label="Filter Daftar Proyek">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-md items-end">
+          <!-- Search -->
+          <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="md:col-span-5 flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Cari Proyek atau No. Invoice</span>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined text-title-md text-light-on-surface-variant absolute left-gutter-md pointer-events-none" aria-hidden="true">search</span>
+              <input id="filter-search" type="search" placeholder="Ketik nama proyek atau INV-..." class="w-full rounded-sm border border-light-outline-variant bg-light-surface-container-lowest pl-10 pr-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary-container focus:ring-1 focus:ring-light-primary-container" />
+            </div>
+          </label>
+
+          <!-- Date Start -->
+          <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="md:col-span-2 flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Dari Tanggal</span>
+            <input id="filter-date-start" type="date" class="w-full rounded-sm border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-mono text-mono-sm text-light-on-surface focus:border-light-primary-container focus:ring-1 focus:ring-light-primary-container" />
+          </label>
+
+          <!-- Date End -->
+          <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="md:col-span-2 flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Sampai Tanggal</span>
+            <input id="filter-date-end" type="date" class="w-full rounded-sm border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-mono text-mono-sm text-light-on-surface focus:border-light-primary-container focus:ring-1 focus:ring-light-primary-container" />
+          </label>
+
+          <!-- Status -->
+          <label class="md:col-span-2 flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Status Pembayaran</span>
+            <select id="filter-status" class="w-full rounded-sm border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-light-primary-container focus:ring-1 focus:ring-light-primary-container">
+              <option value="all">Semua Status</option>
+              <option value="Lunas">Lunas</option>
+              <option value="Belum Lunas">Belum Lunas</option>
+            </select>
+          </label>
+
+          <!-- Reset -->
+          <div class="md:col-span-1 flex justify-end">
+            <button id="btn-reset-filter" type="button" class="w-full px-gutter-md py-gutter-sm rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant font-label text-label-sm hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change">
+              <span data-design-text-token="label-sm">Reset</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Master-Detail Workspace -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+        <!-- Left: Project List -->
+        <div class="lg:col-span-7 flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-md">
+            <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Daftar Proyek</h2>
+            <span id="list-count-label" class="font-label text-label-sm text-light-on-surface-variant tabular-nums" data-design-text-token="label-sm">Memuat proyek...</span>
+          </div>
+
+          <div id="project-list" class="flex flex-col gap-gutter-md">
+            <!-- Rendered by JS -->
+          </div>
+
+          <div id="empty-state" hidden class="bg-light-surface-container-lowest border border-light-outline-variant/60 shadow-sm rounded p-gutter-xl text-center flex flex-col items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-headline-lg text-light-on-surface-variant" aria-hidden="true">search_off</span>
+            <p class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Tidak ada proyek yang cocok</p>
+            <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Ubah kata kunci pencarian, rentang tanggal, atau filter status untuk melihat proyek lainnya.</p>
+          </div>
+        </div>
+
+        <!-- Right: Persistent Detail Panel -->
+        <aside id="detail-panel" class="lg:col-span-5 bg-light-surface-container-lowest border border-light-outline-variant/60 shadow-sm rounded p-gutter-xl flex flex-col gap-gutter-lg lg:sticky lg:top-20" aria-label="Detail Proyek Terpilih">
+          <div class="py-gutter-xl text-center flex flex-col items-center gap-gutter-sm text-light-on-surface-variant">
+            <span class="material-symbols-outlined text-headline-lg text-light-primary-container" aria-hidden="true">folder_open</span>
+            <p class="font-title text-title-md text-light-on-surface">Detail Proyek</p>
+            <p class="font-body text-body-sm">Pilih salah satu proyek di sebelah kiri untuk melihat rincian invoice, cashback, dokumen kelengkapan, dan cashflow.</p>
+          </div>
+        </aside>
+      </section>
     </main>
   </div>
 
-  <!-- DETAIL MODAL -->
-  <div id="detailBackdrop" class="modal-backdrop hidden">
-    <div class="modal">
-      <div class="modal-head">
-        <div>
-          <div id="modalInv" style="font-size:12px;font-weight:700;color:var(--primary)">-</div>
-          <h2 id="modalTitle" style="font-size:20px;font-weight:800;letter-spacing:-0.3px;margin-top:2px">-</h2>
-          <p id="modalDesc" style="font-size:13px;color:var(--muted);margin-top:4px"></p>
+  <!-- Full Invoice Modal -->
+  <div id="invoice-modal" hidden class="fixed inset-0 z-50 flex items-center justify-center bg-light-scrim/40 p-gutter-lg" role="dialog" aria-modal="true" aria-labelledby="modal-invoice-title">
+    <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md max-w-2xl w-full max-h-[90vh] overflow-y-auto p-gutter-xl flex flex-col gap-gutter-lg shadow-xl">
+      <div class="flex items-start justify-between gap-gutter-md border-b border-light-outline-variant/60 pb-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs">
+          <img id="modalLogoImg" alt="LINC Logo" class="h-7 w-auto object-contain self-start" />
+          <h2 id="modal-invoice-title" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Detail Invoice Resmi</h2>
         </div>
-        <button id="closeModalBtn" class="btn btn-ghost btn-sm" type="button">Tutup</button>
+        <button id="btn-close-modal" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Tutup detail invoice" class="inline-flex items-center justify-center w-9 h-9 rounded-sm bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container-low hover:text-light-on-surface">
+          <span class="material-symbols-outlined text-title-md">close</span>
+        </button>
       </div>
-
-      <div id="modalBadges" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px"></div>
-
-      <div id="modalPdfWrap" class="hidden" style="margin-bottom:16px">
-        <a id="modalPdfLink" href="#" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Lihat / Unduh PDF Invoice</a>
+      <div id="modal-invoice-body" class="flex flex-col gap-gutter-lg">
+        <!-- Populated by JS -->
       </div>
-
-      <div class="section-title">Rincian Nilai, Pajak & Cashback</div>
-      <div id="modalTaxBox" class="kv-box"></div>
-
-      <div class="section-title">Bukti Pembayaran</div>
-      <div class="kv-box" style="background:#fff">
-        <div id="claimRecordedBanner" class="hidden" style="background:var(--green-soft);color:var(--green);padding:12px 14px;border-radius:12px;font-size:13px;font-weight:700;margin-bottom:10px">
-          Pembayaran untuk proyek ini sudah tercatat oleh tim LiNC. Anda tidak perlu mengunggah bukti transfer.
-        </div>
-        <div id="claimErr" class="alert-err hidden"></div>
-        <div id="claimOk" class="hidden" style="background:var(--green-soft);color:var(--green);padding:10px 12px;border-radius:10px;font-size:12.5px;font-weight:700;margin-bottom:10px"></div>
-        <form id="claimForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:end">
-          <div>
-            <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px">Nominal Transfer (Rp)</label>
-            <input id="claimAmount" class="input" type="text" inputmode="numeric" placeholder="contoh: 25.000.000" required />
-          </div>
-          <div>
-            <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px">Tanggal Transfer</label>
-            <input id="claimDate" class="input" type="date" required />
-          </div>
-          <div>
-            <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px">Bukti Transfer (JPG/PNG/PDF)</label>
-            <input id="claimFile" class="input" style="padding:8px" type="file" accept=".jpg,.jpeg,.png,.pdf" required />
-          </div>
-          <div style="grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap">
-            <input id="claimNotes" class="input" style="flex:1;min-width:200px" type="text" placeholder="Catatan transfer (opsional, misal: Termin 1 / Pelunasan)" />
-            <button id="claimSubmitBtn" class="btn btn-primary" type="submit">Kirim Bukti Pembayaran</button>
-          </div>
-        </form>
-        <div id="claimsList" style="margin-top:12px"></div>
-      </div>
-
-      <div class="section-title">Dokumen Kelengkapan Proyek</div>
-      <div id="docsList"></div>
-
-      <div class="section-title">Cashflow Proyek</div>
-      <div id="txList"></div>
     </div>
   </div>
 
@@ -454,18 +375,71 @@
     const API_ROOT = 'https://bcknd.linc-indo.com';
     const API = API_ROOT + '/api/v1';
 
+    const LINC_LOGO_SRC = 'data:image/png;base64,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mrv61t0P4OV5h5GDo9C1vpUlRoiIiIiIiIj2O0yAEBER0dy2oft7AL6XdxizT96GteufkHcURERERERERPMVEyBEREQ0943qSwBsyTuMWSfyday5+eC8wyAiIiIiIiKaj5gAISIiornvrp5hqD477zBycBik+I28gyAiIiIiIiKaj5gAISIiovmhr+cPAN6bdxizTvBMrF1/bt5hEBEREREREc03TIAQERHR/LFbLwJwbd5hzDqRT2LtLUfmHQYRERERERHRfMIECBEREc0f9/aMIdEX5h1GDgJI8MO8gyAiIiIiIiKaT5gAISIiovllY08E3S+TII/A2t4P5x0EERERERER0XzBBAgRERHNP30934Hqd/IOY9YJ/gNr15+WdxhERERERERE8wETIJQHyTsAIiJaAJKx1wK4M+8wZp3IJVh7y6q8wyAiIiIiIiKa65gAmV+qeQfQIkvyDoCIiBaAOx4xCNVX5R1GDg6HyJfzDoKIiIiIiIhormMCZH4ZzTuAlhAclHcIRES0QPT1XA3F+XmHMfvkdKxdvz8mf4iIiIiIiIgyYwJkftmZdwAtwgQIERG1Tl/3h6B6Xd5hzDqRS7Fm/TF5h0FEREREREQ0VzEBMr8skASIMgFCREStlSTPBzCUdxizLpCvo2t9e95hEBEREREREc1FTIDMLwskASKH5h0BEREtMHesuxeqb8w7jBz8E4AL8g6CiIiIiIiIaC5iAmR+WSAJEPTkHQARES1AfT1fhOKKvMOYfXIe1vY+Le8oiIiIiIiIiOYaJkDml4WSAGnHETcvzTsIIiJagJLqawFszDuMWSf4Lo66+YC8wyAiIiIiIiKaS5gAmVd0R94RtMyiwkPzDoGIiBagO9btgCYvzjuMHCxDW/EbeQdBRERERERENJcwATKvyH15R9AygTw+7xCIiGiB6jvuL4BelHcYOXgOuta/JO8giIiIiIiIiOYKJkDmFb097wha6NS8AyAiogVsQ8+7ANycdxizTy7Dmt6uvKMgIiIiIiIimguYAJlX5J68I2ihU7D6r215B0FERAtYkjwXwLa8w5hlixDgOzjyhmLegRARERERERHljQmQ+WU7gAfyDqJFCli66Ll5B0FERAvYxuM2AfrGvMPIwTosav9Y3kEQERERERER5Y0JkPlEdQeAgbzDaJlA3oT26/keJCKimbOh52sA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AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA42v4FzsEgAhqg2EAAAAAASUVORK5CYII=';
+
+    const loginLogoEl = document.getElementById('loginLogoImg');
+    const headerLogoEl = document.getElementById('headerLogoImg');
+    const modalLogoEl = document.getElementById('modalLogoImg');
+    if (loginLogoEl) loginLogoEl.src = LINC_LOGO_SRC;
+    if (headerLogoEl) headerLogoEl.src = LINC_LOGO_SRC;
+    if (modalLogoEl) modalLogoEl.src = LINC_LOGO_SRC;
+
     let token = localStorage.getItem('linc_client_token') || '';
     let user = JSON.parse(localStorage.getItem('linc_client_user') || 'null');
     let allProjects = [];
-    let currentFilter = 'all';
-    let currentProjectId = null;
+    let selectedId = null;
+    let selectedDetail = null;
+    let isOpeningDetail = false;
 
-    const rp = (n) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(n) || 0);
-    const fmtDate = (d) => (d ? String(d).split('T')[0] : '-');
+    const rp = (n) => 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID');
+
+    function esc(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function fmtDateYmd(d) {
+      if (!d) return '';
+      return String(d).split('T')[0];
+    }
+
+    function fmtDateLabel(d) {
+      const ymd = fmtDateYmd(d);
+      if (!ymd) return '-';
+      const parts = ymd.split('-');
+      if (parts.length !== 3) return ymd;
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      const mIdx = Number(parts[1]) - 1;
+      const mName = months[mIdx] || parts[1];
+      return `${parts[2]} ${mName} ${parts[0]}`;
+    }
+
+    function getInitials(name) {
+      const clean = String(name || 'CL').trim();
+      if (!clean) return 'CL';
+      const words = clean.split(/\s+/).filter(Boolean);
+      if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
+      return clean.slice(0, 2).toUpperCase();
+    }
+
+    function getProjectDateYmd(p) {
+      return fmtDateYmd(p.start_date || p.created_at);
+    }
+
+    function getProgressLabel(status) {
+      if (status === 'completed') return 'Selesai 100%';
+      if (status === 'on_hold') return 'Ditunda';
+      return 'Berjalan (Aktif)';
+    }
 
     function showErr(el, msg) {
       el.textContent = msg;
-      el.classList.remove('hidden');
+      el.hidden = false;
     }
 
     async function apiFetch(path, options = {}) {
@@ -480,33 +454,37 @@
       return data;
     }
 
-    // Format thousands on nominal input
-    const claimAmtEl = document.getElementById('claimAmount');
-    claimAmtEl.addEventListener('input', () => {
-      const digits = claimAmtEl.value.replace(/[^0-9]/g, '');
-      claimAmtEl.value = digits ? Number(digits).toLocaleString('id-ID') : '';
-    });
+    function renderBadge(paymentStatus) {
+      if (paymentStatus === 'paid') {
+        return `<span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm whitespace-nowrap"><span class="material-symbols-outlined text-body-md" aria-hidden="true">check_circle</span><span data-design-text-token="label-sm">Lunas</span></span>`;
+      }
+      return `<span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm whitespace-nowrap"><span class="material-symbols-outlined text-body-md" aria-hidden="true">schedule</span><span data-design-text-token="label-sm">Belum Lunas</span></span>`;
+    }
 
     function renderAuth() {
+      const loginView = document.getElementById('loginView');
+      const appView = document.getElementById('appView');
       if (token && user) {
-        document.getElementById('loginView').classList.add('hidden');
-        document.getElementById('appView').classList.remove('hidden');
+        loginView.hidden = true;
+        appView.hidden = false;
+        document.getElementById('userInitials').textContent = getInitials(user.name);
         document.getElementById('userNameText').textContent = user.name || 'Client';
         document.getElementById('userEmailText').textContent = user.email || '';
-        loadProjects();
+        loadProjects(true);
       } else {
-        document.getElementById('loginView').classList.remove('hidden');
-        document.getElementById('appView').classList.add('hidden');
+        loginView.hidden = false;
+        appView.hidden = true;
       }
     }
 
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const errEl = document.getElementById('loginErr');
-      errEl.classList.add('hidden');
+      errEl.hidden = true;
       const btn = document.getElementById('loginBtn');
+      const prevHtml = btn.innerHTML;
       btn.disabled = true;
-      btn.textContent = 'Memproses...';
+      btn.innerHTML = `<span class="material-symbols-outlined text-title-md animate-spin" aria-hidden="true">progress_activity</span><span>Memproses...</span>`;
       try {
         const res = await apiFetch('/auth/login', {
           method: 'POST',
@@ -527,200 +505,443 @@
         showErr(errEl, err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Masuk';
+        btn.innerHTML = prevHtml;
       }
     });
 
     document.getElementById('logoutBtn').addEventListener('click', () => {
       token = '';
       user = null;
+      allProjects = [];
+      selectedId = null;
+      selectedDetail = null;
       localStorage.removeItem('linc_client_token');
       localStorage.removeItem('linc_client_user');
+      document.getElementById('invoice-modal').hidden = true;
       renderAuth();
     });
 
-    async function loadProjects() {
+    function hasPendingClaimDraft() {
+      const amt = document.getElementById('claimAmount');
+      const notes = document.getElementById('claimNotes');
+      const file = document.getElementById('claimFile');
+      if (amt && amt.value.trim()) return true;
+      if (notes && notes.value.trim()) return true;
+      if (file && file.files && file.files.length > 0) return true;
+      return false;
+    }
+
+    async function loadProjects(isInitial = false) {
       try {
         const data = await apiFetch('/client/projects');
         const s = data.summary || {};
         allProjects = data.projects || [];
-        document.getElementById('kpiTotalProjects').textContent = s.total_projects || 0;
-        document.getElementById('kpiPaid').textContent = s.paid_count || 0;
-        document.getElementById('kpiUnpaid').textContent = s.unpaid_count || 0;
-        document.getElementById('kpiCashback').textContent = rp(s.total_cashback || 0);
-        renderProjects();
+
+        const totalProjects = Number(s.total_projects) || allProjects.length;
+        const paidCount = Number(s.paid_count) || 0;
+        const unpaidCount = Number(s.unpaid_count) || 0;
+        const totalGrandTotal = Number(s.total_grand_total) || 0;
+        const totalCashback = Number(s.total_cashback) || 0;
+
+        let remainingBilling = 0;
+        let readyCashback = 0;
+        let estCashback = 0;
+
+        for (const p of allProjects) {
+          if (p.payment_status === 'paid') {
+            readyCashback += Number(p.client_cashback_amount) || 0;
+          } else {
+            const gt = Number(p.grand_total) || 0;
+            const inc = Number(p.current_income) || 0;
+            remainingBilling += Math.max(0, gt - inc);
+            estCashback += Number(p.client_cashback_amount) || 0;
+          }
+        }
+
+        document.getElementById('kpi-project-count').textContent = `${totalProjects} Proyek`;
+        document.getElementById('kpi-project-sub').textContent = `${paidCount} Lunas • ${unpaidCount} Menunggu Pelunasan`;
+        document.getElementById('kpi-total-value').textContent = rp(totalGrandTotal);
+        document.getElementById('kpi-total-sub').textContent = `Sisa tagihan: ${rp(remainingBilling)}`;
+        document.getElementById('kpi-cashback-value').textContent = rp(totalCashback);
+        document.getElementById('kpi-cashback-sub').textContent = `${rp(readyCashback)} siap cair • ${rp(estCashback)} estimasi`;
+
+        renderList();
+
+        if (selectedId && (isInitial || !hasPendingClaimDraft())) {
+          await loadProjectDetail(selectedId, !isInitial);
+        } else if (allProjects.length === 0) {
+          renderEmptyDetail();
+        }
       } catch (err) {
-        if (err.message.toLowerCase().includes('unauthorized')) {
+        if (err.message && err.message.toLowerCase().includes('unauthorized')) {
           document.getElementById('logoutBtn').click();
         }
       }
     }
 
-    function renderProjects() {
-      const q = document.getElementById('searchInput').value.trim().toLowerCase();
-      const grid = document.getElementById('projectsGrid');
-      const filtered = allProjects.filter(p => {
-        if (currentFilter === 'paid' && p.payment_status !== 'paid') return false;
-        if (currentFilter === 'unpaid' && p.payment_status === 'paid') return false;
-        if (currentFilter === 'active' && p.status !== 'active') return false;
-        if (currentFilter === 'completed' && p.status !== 'completed') return false;
-        if (q) {
-          const hay = `${p.invoice_number || ''} ${p.name || ''} ${p.description || ''}`.toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-        return true;
+    function getFilteredProjects() {
+      const q = document.getElementById('filter-search').value.trim().toLowerCase();
+      const start = document.getElementById('filter-date-start').value;
+      const end = document.getElementById('filter-date-end').value;
+      const status = document.getElementById('filter-status').value;
+
+      return allProjects.filter(p => {
+        const hay = `${p.name || ''} ${p.invoice_number || ''} ${p.description || ''}`.toLowerCase();
+        const matchQ = !q || hay.includes(q);
+        const statusLabel = p.payment_status === 'paid' ? 'Lunas' : 'Belum Lunas';
+        const matchStatus = status === 'all' || statusLabel === status;
+        const pDate = getProjectDateYmd(p);
+        const matchStart = !start || (pDate && pDate >= start);
+        const matchEnd = !end || (pDate && pDate <= end);
+        return matchQ && matchStatus && matchStart && matchEnd;
       });
+    }
+
+    function renderList() {
+      const filtered = getFilteredProjects();
+      const listEl = document.getElementById('project-list');
+      const emptyEl = document.getElementById('empty-state');
+      const countEl = document.getElementById('list-count-label');
+
+      countEl.textContent = `Menampilkan ${filtered.length} proyek`;
 
       if (filtered.length === 0) {
-        grid.innerHTML = `<div style="grid-column:1/-1;background:#fff;border:1px solid var(--border);border-radius:16px;padding:36px;text-align:center;color:var(--muted)">Belum ada proyek yang sesuai filter.</div>`;
+        listEl.innerHTML = '';
+        emptyEl.hidden = false;
+        selectedId = null;
+        selectedDetail = null;
+        renderEmptyDetail();
         return;
       }
 
-      grid.innerHTML = filtered.map(p => `
-        <article class="proj-card">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
-            <div>
-              <div style="font-size:11.5px;font-weight:700;color:var(--primary)">${p.invoice_number || 'Tanpa No. Invoice'}</div>
-              <h3 style="font-size:16px;font-weight:800;margin-top:2px">${p.name}</h3>
+      emptyEl.hidden = true;
+      const prevSelected = selectedId;
+      if (!filtered.some(p => Number(p.id) === Number(selectedId))) {
+        selectedId = Number(filtered[0].id);
+      }
+
+      listEl.innerHTML = filtered.map(p => {
+        const pid = Number(p.id);
+        const isSelected = pid === Number(selectedId);
+        const borderClass = isSelected
+          ? 'border-light-primary-container ring-2 ring-light-primary-container/15 bg-light-surface-container-lowest'
+          : 'border-light-outline-variant/60 hover:border-light-primary-container/50 bg-light-surface-container-lowest';
+        const docCount = Number(p.documents_count) || 0;
+        const invText = esc(p.invoice_number || 'Tanpa No. Invoice');
+        const dateText = fmtDateLabel(getProjectDateYmd(p));
+
+        return `
+          <div role="button" tabindex="0" onclick="selectProject(${pid})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectProject(${pid})}" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="${borderClass} border shadow-sm rounded p-gutter-lg flex flex-col gap-gutter-md cursor-pointer transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary-container">
+            <header class="flex items-start justify-between gap-gutter-md">
+              <div class="flex flex-col gap-gutter-xs min-w-0">
+                <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">${esc(p.name)}</h3>
+                <p class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums truncate" data-design-text-token="mono-sm">${invText} • ${esc(dateText)}</p>
+              </div>
+              ${renderBadge(p.payment_status)}
+            </header>
+
+            <div class="grid grid-cols-3 gap-gutter-md pt-gutter-sm border-t border-light-outline-variant/50">
+              <div>
+                <span class="font-body text-body-sm text-light-on-surface-variant block" data-design-text-token="body-sm">Nilai Proyek</span>
+                <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">${rp(p.grand_total)}</span>
+              </div>
+              <div>
+                <span class="font-body text-body-sm text-light-on-surface-variant block" data-design-text-token="body-sm">Cashback (${Number(p.client_cashback_percent) || 0}%)</span>
+                <span class="font-mono text-mono-md text-light-secondary tabular-nums" data-design-text-token="mono-md">${rp(p.client_cashback_amount)}</span>
+              </div>
+              <div class="text-right">
+                <span class="font-body text-body-sm text-light-on-surface-variant block" data-design-text-token="body-sm">Dokumen Bukti</span>
+                <span class="font-mono text-mono-md text-light-primary-container tabular-nums" data-design-text-token="mono-md">${docCount} Berkas</span>
+              </div>
             </div>
-            <span class="badge ${p.payment_status === 'paid' ? 'badge-paid' : 'badge-unpaid'}">
-              ${p.payment_status === 'paid' ? 'Lunas' : 'Belum Lunas'}
-            </span>
           </div>
-          ${p.description ? `<p style="font-size:12.5px;color:var(--muted)">${p.description}</p>` : ''}
-          <div class="mini-stats">
-            <div>
-              <div style="font-size:11px;color:var(--muted)">Grand Total</div>
-              <div class="tabular" style="font-size:13.5px;font-weight:800">${rp(p.grand_total)}</div>
-            </div>
-            <div>
-              <div style="font-size:11px;color:var(--muted)">Cashback (${p.client_cashback_percent || 0}%)</div>
-              <div class="tabular" style="font-size:13.5px;font-weight:800;color:var(--green)">${rp(p.client_cashback_amount)}</div>
-            </div>
-          </div>
-          <div style="display:flex;gap:8px;margin-top:auto">
-            <button class="btn btn-primary btn-sm" style="flex:1" onclick="openDetail(${p.id})">Lihat Detail & Upload Bukti</button>
-            ${p.invoice_pdf_url ? `<a class="btn btn-outline btn-sm" href="${API_ROOT + p.invoice_pdf_url}" target="_blank" rel="noopener">PDF</a>` : ''}
-          </div>
-        </article>
-      `).join('');
+        `;
+      }).join('');
+
+      if (Number(prevSelected) !== Number(selectedId) && selectedId) {
+        loadProjectDetail(selectedId);
+      }
     }
 
-    document.getElementById('filterPills').addEventListener('click', (e) => {
-      if (!e.target.matches('[data-filter]')) return;
-      document.querySelectorAll('#filterPills .pill').forEach(b => b.classList.remove('active'));
-      e.target.classList.add('active');
-      currentFilter = e.target.dataset.filter;
-      renderProjects();
-    });
-    document.getElementById('searchInput').addEventListener('input', renderProjects);
+    function renderEmptyDetail() {
+      const panel = document.getElementById('detail-panel');
+      panel.innerHTML = `
+        <div class="py-gutter-xl text-center flex flex-col items-center gap-gutter-sm text-light-on-surface-variant">
+          <span class="material-symbols-outlined text-headline-lg text-light-primary-container" aria-hidden="true">folder_open</span>
+          <p class="font-title text-title-md text-light-on-surface">Belum ada proyek dipilih</p>
+          <p class="font-body text-body-sm">Pilih proyek dari daftar di sebelah kiri atau atur ulang filter untuk melihat rincian.</p>
+        </div>
+      `;
+    }
 
-    window.openDetail = async function(id) {
-      currentProjectId = id;
-      document.getElementById('claimErr').classList.add('hidden');
-      document.getElementById('claimOk').classList.add('hidden');
-      document.getElementById('claimDate').value = new Date().toISOString().split('T')[0];
+    async function loadProjectDetail(id, silent = false) {
+      if (!id || isOpeningDetail) return;
+      isOpeningDetail = true;
+      const panel = document.getElementById('detail-panel');
+      if (!silent) {
+        panel.innerHTML = `
+          <div class="py-gutter-xl text-center flex flex-col items-center gap-gutter-sm text-light-on-surface-variant">
+            <span class="material-symbols-outlined text-headline-lg text-light-primary-container animate-spin" aria-hidden="true">progress_activity</span>
+            <p class="font-body text-body-sm">Memuat detail proyek...</p>
+          </div>
+        `;
+      }
+      try {
+        const data = await apiFetch('/client/projects/' + id);
+        selectedDetail = data;
+        renderDetail(data);
+      } catch (err) {
+        if (!silent) {
+          panel.innerHTML = `
+            <div class="p-gutter-md rounded-sm bg-light-error-container text-light-on-error-container font-body text-body-sm">
+              Gagal memuat detail proyek: ${esc(err.message)}
+            </div>
+          `;
+        }
+      } finally {
+        isOpeningDetail = false;
+      }
+    }
 
-      const data = await apiFetch('/client/projects/' + id);
+    function renderDetail(data) {
       const p = data.project;
       const docs = data.documents || [];
       const claims = data.payment_claims || [];
       const txs = data.transactions || [];
+      const panel = document.getElementById('detail-panel');
 
-      document.getElementById('modalInv').textContent = p.invoice_number || 'Tanpa No. Invoice';
-      document.getElementById('modalTitle').textContent = p.name;
-      document.getElementById('modalDesc').textContent = p.description || '';
+      const isPaid = p.payment_status === 'paid';
+      const isAlreadyRecorded = isPaid || Number(p.current_income) > 0;
+      const cashbackRate = Number(p.client_cashback_percent) || 0;
+      const cashbackStatus = isPaid ? 'Siap Dicairkan' : 'Menunggu Pelunasan';
+      const progressText = getProgressLabel(p.status);
+      const dateText = fmtDateLabel(getProjectDateYmd(p));
 
-      document.getElementById('modalBadges').innerHTML = `
-        <span class="badge ${p.payment_status === 'paid' ? 'badge-paid' : 'badge-unpaid'}">${p.payment_status === 'paid' ? 'Status: Lunas' : 'Status: Belum Lunas'}</span>
-        <span class="badge badge-teal">Proyek: ${p.status === 'completed' ? 'Selesai' : (p.status === 'on_hold' ? 'Ditunda' : 'Aktif')}</span>
+      const docsHtml = docs.length > 0
+        ? docs.map(d => `
+            <li class="flex items-center justify-between gap-gutter-sm p-gutter-sm rounded-sm bg-light-surface-container-low border border-light-outline-variant/50">
+              <div class="flex items-center gap-gutter-sm min-w-0">
+                <span class="material-symbols-outlined text-title-md text-light-primary-container shrink-0" aria-hidden="true">description</span>
+                <div class="min-w-0">
+                  <p class="font-label text-label-sm text-light-on-surface truncate" data-design-text-token="label-sm">${esc(d.title || d.file_name)}</p>
+                  <p class="font-body text-body-sm text-light-on-surface-variant truncate" data-design-text-token="body-sm">${esc((d.file_type || 'DOC').toUpperCase())} • ${esc(fmtDateLabel(d.created_at))}${d.file_name ? ' — ' + esc(d.file_name) : ''}</p>
+                </div>
+              </div>
+              <a href="${esc(API_ROOT + d.file_url)}" target="_blank" rel="noopener" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-primary-container font-label text-label-sm hover:bg-light-surface-container shrink-0 transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-body-md" aria-hidden="true">open_in_new</span>
+                <span>Buka</span>
+              </a>
+            </li>
+          `).join('')
+        : `<p class="font-body text-body-sm text-light-on-surface-variant p-gutter-md rounded-sm bg-light-surface-container-low border border-light-outline-variant/50" data-design-text-token="body-sm">Belum ada dokumen kelengkapan proyek yang diunggah.</p>`;
+
+      const txHtml = txs.length > 0
+        ? txs.map(t => {
+            const isIncome = t.type === 'income';
+            const colorClass = isIncome ? 'text-success' : 'text-light-error';
+            const sign = isIncome ? '+' : '-';
+            const titleText = t.notes || (isIncome ? 'Pemasukan Pembayaran' : 'Pengeluaran ke Client');
+            const typeLabel = isIncome ? 'Pembayaran Masuk' : 'Pengeluaran ke Client';
+            return `
+              <li class="flex items-center justify-between gap-gutter-sm p-gutter-sm rounded-sm bg-light-surface-container-low border border-light-outline-variant/50">
+                <div class="min-w-0">
+                  <p class="font-label text-label-sm text-light-on-surface truncate">${esc(titleText)}</p>
+                  <p class="font-body text-body-sm text-light-on-surface-variant">${esc(fmtDateLabel(t.transaction_date))} • ${typeLabel}</p>
+                </div>
+                <div class="flex items-center gap-gutter-sm shrink-0">
+                  ${t.receipt_url ? `<a href="${esc(API_ROOT + t.receipt_url)}" target="_blank" rel="noopener" class="px-gutter-sm py-gutter-xs rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant font-label text-label-sm hover:text-light-primary-container">Bukti</a>` : ''}
+                  <span class="font-mono text-mono-sm ${colorClass} tabular-nums font-semibold">${sign} ${rp(t.amount)}</span>
+                </div>
+              </li>
+            `;
+          }).join('')
+        : `<p class="font-body text-body-sm text-light-on-surface-variant p-gutter-md rounded-sm bg-light-surface-container-low border border-light-outline-variant/50">Belum ada catatan cashflow pembayaran atau penyaluran client.</p>`;
+
+      const claimsHtml = claims.length > 0
+        ? `<ul class="flex flex-col gap-gutter-xs mt-gutter-sm">
+            ${claims.map(c => {
+              let badgeCls = 'bg-warning-container text-on-warning-container';
+              let statusTxt = 'Menunggu ACC';
+              if (c.status === 'approved') {
+                badgeCls = 'bg-success-container text-on-success-container';
+                statusTxt = 'ACC / Masuk Kas';
+              } else if (c.status === 'rejected') {
+                badgeCls = 'bg-light-error-container text-light-on-error-container';
+                statusTxt = 'Ditolak';
+              }
+              return `
+                <li class="flex items-center justify-between gap-gutter-sm p-gutter-sm rounded-sm bg-light-surface-container-low border border-light-outline-variant/50">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-gutter-xs flex-wrap">
+                      <span class="font-mono text-mono-sm text-light-on-surface font-semibold tabular-nums">${rp(c.amount)}</span>
+                      <span class="px-gutter-sm py-0.5 rounded-full font-label text-label-sm ${badgeCls}">${statusTxt}</span>
+                    </div>
+                    <p class="font-body text-body-sm text-light-on-surface-variant truncate">Tgl Transfer: ${esc(fmtDateLabel(c.transfer_date))}${c.notes ? ' • ' + esc(c.notes) : ''}${c.review_notes ? ' • Tim: ' + esc(c.review_notes) : ''}</p>
+                  </div>
+                  <a href="${esc(API_ROOT + c.proof_url)}" target="_blank" rel="noopener" class="px-gutter-sm py-gutter-xs rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-primary-container font-label text-label-sm hover:bg-light-surface-container shrink-0">Lihat Bukti</a>
+                </li>
+              `;
+            }).join('')}
+          </ul>`
+        : '';
+
+      const todayYmd = new Date().toISOString().split('T')[0];
+
+      panel.innerHTML = `
+        <header class="flex flex-col gap-gutter-sm border-b border-light-outline-variant/60 pb-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">${esc(p.invoice_number || 'Tanpa No. Invoice')}</span>
+            ${renderBadge(p.payment_status)}
+          </div>
+          <h2 class="font-headline text-headline-md text-light-on-surface text-balance" data-design-text-token="headline-md">${esc(p.name)}</h2>
+          <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">${esc(progressText)} • Tanggal: ${esc(dateText)}</p>
+          ${p.description ? `<p class="font-body text-body-sm text-light-on-surface-variant">${esc(p.description)}</p>` : ''}
+        </header>
+
+        <!-- Rincian Invoice Ringkas -->
+        <section class="flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-sm flex-wrap">
+            <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Rincian Invoice</h3>
+            <div class="flex items-center gap-gutter-xs">
+              ${p.invoice_pdf_url ? `<a href="${esc(API_ROOT + p.invoice_pdf_url)}" target="_blank" rel="noopener" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-lowest text-light-secondary border border-light-outline-variant font-label text-label-sm hover:bg-light-surface-container-low transition-colors duration-state-change"><span class="material-symbols-outlined text-body-md" aria-hidden="true">picture_as_pdf</span><span>PDF</span></a>` : ''}
+              <button type="button" onclick="openInvoiceModal()" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-sm bg-light-surface-container-lowest text-light-primary-container border border-light-outline-variant font-label text-label-sm hover:bg-light-surface-container-low transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-body-md" aria-hidden="true">visibility</span>
+                <span data-design-text-token="label-sm">Lihat Detail Invoice</span>
+              </button>
+            </div>
+          </div>
+          <div class="bg-light-surface-container-low rounded-sm p-gutter-md flex flex-col gap-gutter-xs border border-light-outline-variant/50">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Subtotal (Nilai Pekerjaan + Fee Mgt)</span>
+              <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">${rp(p.subtotal_amount)}</span>
+            </div>
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">PPN (${Number(p.ppn_percent) || 12}%)</span>
+              <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">${rp(p.ppn_amount)}</span>
+            </div>
+            <div class="flex items-center justify-between gap-gutter-sm pt-gutter-xs border-t border-light-outline-variant/60">
+              <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Total Tagihan (Grand Total)</span>
+              <span class="font-mono text-mono-md text-light-primary-container tabular-nums" data-design-text-token="mono-md">${rp(p.grand_total)}</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Komisi Cashback -->
+        <section class="bg-light-surface-container rounded-sm p-gutter-md border border-light-outline-variant/50 flex items-center justify-between gap-gutter-md">
+          <div>
+            <span class="font-label text-label-sm text-light-on-surface-variant block" data-design-text-token="label-sm">Komisi Cashback Anda (${cashbackRate}% dari Fee Mgt)</span>
+            <p class="font-headline text-headline-md text-light-primary-container tabular-nums" data-design-text-token="headline-md">${rp(p.client_cashback_amount)}</p>
+            <span class="font-body text-body-sm text-light-secondary" data-design-text-token="body-sm">${cashbackStatus}</span>
+          </div>
+          <span class="w-10 h-10 rounded-sm bg-light-surface-container-lowest text-light-secondary flex items-center justify-center shadow-sm shrink-0">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">savings</span>
+          </span>
+        </section>
+
+        <!-- Dokumen Kelengkapan Proyek -->
+        <section class="flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Dokumen Kelengkapan Proyek</h3>
+            <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">${docs.length} Berkas</span>
+          </div>
+          <ul class="flex flex-col gap-gutter-xs">
+            ${docsHtml}
+          </ul>
+        </section>
+
+        <!-- Cashflow Proyek (Khusus Client) -->
+        <section class="flex flex-col gap-gutter-sm pt-gutter-md border-t border-light-outline-variant/60">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Cashflow Proyek</h3>
+            <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">${txs.length} Transaksi</span>
+          </div>
+          <ul class="flex flex-col gap-gutter-xs">
+            ${txHtml}
+          </ul>
+        </section>
+
+        <!-- Bukti Pembayaran Client -->
+        <section class="flex flex-col gap-gutter-sm pt-gutter-md border-t border-light-outline-variant/60">
+          <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Konfirmasi &amp; Bukti Pembayaran</h3>
+          ${isAlreadyRecorded
+            ? `<div class="flex items-start gap-gutter-sm p-gutter-md rounded-sm bg-success-container text-on-success-container font-label text-label-sm">
+                <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">verified</span>
+                <span>Pembayaran untuk proyek ini sudah tercatat oleh tim LiNC. Anda tidak perlu mengunggah bukti transfer.</span>
+              </div>`
+            : `<div id="claimErr" hidden class="p-gutter-sm rounded-sm bg-light-error-container text-light-on-error-container font-label text-label-sm"></div>
+               <div id="claimOk" hidden class="p-gutter-sm rounded-sm bg-success-container text-on-success-container font-label text-label-sm"></div>
+               <form id="claimForm" onsubmit="handleClaimSubmit(event, ${Number(p.id)})" class="flex flex-col gap-gutter-sm">
+                <label class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">Unggah Bukti Transfer (JPG/PNG/PDF)</span>
+                  <div class="relative border border-dashed border-light-outline-variant rounded-sm bg-light-surface-container-low p-gutter-md text-center hover:border-light-primary-container transition-colors duration-state-change">
+                    <input id="claimFile" type="file" accept=".jpg,.jpeg,.png,.pdf" onchange="onFilePicked(this)" required class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+                    <span class="material-symbols-outlined text-title-lg text-light-primary-container block mx-auto mb-gutter-xs" aria-hidden="true">cloud_upload</span>
+                    <p id="file-pick-label" class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">Pilih berkas foto/screenshot transfer atau PDF</p>
+                  </div>
+                </label>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+                  <label class="flex flex-col gap-gutter-xs">
+                    <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Nominal Transfer (Rp)</span>
+                    <input id="claimAmount" type="text" inputmode="numeric" placeholder="contoh: 25.000.000" oninput="formatClaimAmount(this)" required class="w-full rounded-sm border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-mono text-mono-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary-container focus:ring-1 focus:ring-light-primary-container" />
+                  </label>
+                  <label class="flex flex-col gap-gutter-xs">
+                    <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Tanggal Transfer</span>
+                    <input id="claimDate" type="date" value="${todayYmd}" required class="w-full rounded-sm border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-mono text-mono-sm text-light-on-surface focus:border-light-primary-container focus:ring-1 focus:ring-light-primary-container" />
+                  </label>
+                </div>
+
+                <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Catatan Pembayaran (Opsional)</span>
+                  <input id="claimNotes" type="text" placeholder="Contoh: Termin 1 / Pelunasan Invoice" class="w-full rounded-sm border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary-container focus:ring-1 focus:ring-light-primary-container" />
+                </label>
+
+                <button id="claimSubmitBtn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-sm bg-light-primary-container text-light-on-primary font-label text-label-lg hover:bg-light-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary-container transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">upload_file</span>
+                  <span data-design-text-token="label-lg">Kirim Bukti Pembayaran</span>
+                </button>
+              </form>`
+          }
+          ${claimsHtml}
+        </section>
       `;
+    }
 
-      const pdfWrap = document.getElementById('modalPdfWrap');
-      if (p.invoice_pdf_url) {
-        pdfWrap.classList.remove('hidden');
-        document.getElementById('modalPdfLink').href = API_ROOT + p.invoice_pdf_url;
-      } else {
-        pdfWrap.classList.add('hidden');
+    function selectProject(id) {
+      selectedId = Number(id);
+      renderList();
+      loadProjectDetail(selectedId);
+    }
+
+    function onFilePicked(input) {
+      if (input.files && input.files[0]) {
+        const lbl = document.getElementById('file-pick-label');
+        if (lbl) lbl.textContent = `Berkas dipilih: ${input.files[0].name}`;
       }
+    }
 
-      document.getElementById('modalTaxBox').innerHTML = `
-        <div class="kv-row"><span>Nilai Pekerjaan</span><span class="tabular">${rp(p.job_value)}</span></div>
-        <div class="kv-row"><span>Fee Management</span><span class="tabular">${rp(p.fee_management)}</span></div>
-        <div class="kv-row"><span>Subtotal</span><span class="tabular">${rp(p.subtotal_amount)}</span></div>
-        <div class="kv-row"><span>DPP (11/12)</span><span class="tabular">${rp(p.dpp_amount)}</span></div>
-        <div class="kv-row"><span>PPN 12%</span><span class="tabular">${rp(p.ppn_amount)}</span></div>
-        <div class="kv-row bold"><span>Grand Total Tagihan</span><span class="tabular">${rp(p.grand_total)}</span></div>
-        <div class="kv-row"><span>PPh 22 (1,5%)</span><span class="tabular" style="color:var(--red)">- ${rp(p.pph_amount)}</span></div>
-        <div class="kv-row bold"><span>Cashback Anda (${p.client_cashback_percent || 0}% dari Fee Mgt)</span><span class="tabular" style="color:var(--green)">${rp(p.client_cashback_amount)}</span></div>
-      `;
+    function formatClaimAmount(input) {
+      const digits = input.value.replace(/[^0-9]/g, '');
+      input.value = digits ? Number(digits).toLocaleString('id-ID') : '';
+    }
 
-      const isAlreadyRecorded = p.payment_status === 'paid' || Number(p.current_income) > 0;
-      document.getElementById('claimForm').classList.toggle('hidden', isAlreadyRecorded);
-      document.getElementById('claimRecordedBanner').classList.toggle('hidden', !isAlreadyRecorded);
-
-      document.getElementById('claimsList').innerHTML = claims.length === 0
-        ? (isAlreadyRecorded ? '' : `<div style="font-size:12.5px;color:var(--muted)">Belum ada konfirmasi pembayaran yang dikirim.</div>`)
-        : claims.map(c => `
-          <div class="list-item">
-            <div>
-              <div class="tabular" style="font-weight:700;font-size:13.5px">${rp(c.amount)} <span class="badge ${c.status === 'approved' ? 'badge-paid' : (c.status === 'rejected' ? 'badge-rejected' : 'badge-pending')}">${c.status === 'approved' ? 'ACC / Masuk Kas' : (c.status === 'rejected' ? 'Ditolak' : 'Menunggu ACC')}</span></div>
-              <div style="font-size:11.5px;color:var(--muted)">Tgl Transfer: ${fmtDate(c.transfer_date)} ${c.notes ? '• ' + c.notes : ''} ${c.review_notes ? '• Catatan Tim: ' + c.review_notes : ''}</div>
-            </div>
-            <a class="btn btn-ghost btn-sm" href="${API_ROOT + c.proof_url}" target="_blank" rel="noopener">Lihat Bukti</a>
-          </div>
-        `).join('');
-
-      document.getElementById('docsList').innerHTML = docs.length === 0
-        ? `<div style="font-size:12.5px;color:var(--muted)">Belum ada dokumen kelengkapan proyek.</div>`
-        : docs.map(d => `
-          <div class="list-item">
-            <div>
-              <span class="badge badge-teal" style="margin-right:6px">${(d.file_type || 'DOC').toUpperCase()}</span>
-              <span style="font-weight:600;font-size:13px">${d.title}</span>
-              <div style="font-size:11px;color:var(--muted)">${d.file_name}</div>
-            </div>
-            <a class="btn btn-outline btn-sm" href="${API_ROOT + d.file_url}" target="_blank" rel="noopener">Buka / Unduh</a>
-          </div>
-        `).join('');
-
-      document.getElementById('txList').innerHTML = txs.length === 0
-        ? `<div style="font-size:12.5px;color:var(--muted)">Belum ada catatan cashflow proyek.</div>`
-        : txs.map(t => `
-          <div class="list-item">
-            <div>
-              <div style="font-weight:600;font-size:13px">${t.notes || (t.type === 'income' ? 'Pemasukan Pembayaran' : 'Pengeluaran ke Client')}</div>
-              <div style="font-size:11.5px;color:var(--muted)">${fmtDate(t.transaction_date)} • ${t.type === 'income' ? 'Pembayaran Masuk' : 'Pengeluaran ke Client'}</div>
-            </div>
-            <div style="display:flex;align-items:center;gap:8px">
-              ${t.receipt_url ? `<a class="btn btn-ghost btn-sm" href="${API_ROOT + t.receipt_url}" target="_blank" rel="noopener">Bukti</a>` : ''}
-              <span class="tabular" style="font-weight:800;font-size:13px;color:${t.type === 'income' ? 'var(--green)' : 'var(--red)'}">
-                ${t.type === 'income' ? '+' : '-'} ${rp(t.amount)}
-              </span>
-            </div>
-          </div>
-        `).join('');
-
-      document.getElementById('detailBackdrop').classList.remove('hidden');
-    };
-
-    document.getElementById('closeModalBtn').addEventListener('click', () => {
-      document.getElementById('detailBackdrop').classList.add('hidden');
-    });
-
-    document.getElementById('claimForm').addEventListener('submit', async (e) => {
+    async function handleClaimSubmit(e, projectId) {
       e.preventDefault();
-      if (!currentProjectId) return;
       const errEl = document.getElementById('claimErr');
       const okEl = document.getElementById('claimOk');
-      errEl.classList.add('hidden');
-      okEl.classList.add('hidden');
+      errEl.hidden = true;
+      okEl.hidden = true;
+
       const btn = document.getElementById('claimSubmitBtn');
+      const prevHtml = btn.innerHTML;
       btn.disabled = true;
-      btn.textContent = 'Mengunggah...';
+      btn.innerHTML = `<span class="material-symbols-outlined text-title-md animate-spin" aria-hidden="true">progress_activity</span><span>Mengunggah...</span>`;
+
       try {
-        const amount = Number(claimAmtEl.value.replace(/[^0-9]/g, ''));
+        const amtEl = document.getElementById('claimAmount');
+        const amount = Number(amtEl.value.replace(/[^0-9]/g, ''));
         if (!amount || amount <= 0) throw new Error('Nominal transfer harus lebih besar dari 0');
+
         const fileInput = document.getElementById('claimFile');
         if (!fileInput.files || !fileInput.files[0]) throw new Error('File bukti transfer wajib dipilih');
 
@@ -728,7 +949,7 @@
         fd.append('file', fileInput.files[0]);
         const upRes = await apiFetch('/uploads/project-document', { method: 'POST', body: fd });
 
-        await apiFetch(`/client/projects/${currentProjectId}/payment-claims`, {
+        await apiFetch(`/client/projects/${projectId}/payment-claims`, {
           method: 'POST',
           body: JSON.stringify({
             amount,
@@ -738,21 +959,147 @@
           })
         });
 
-        okEl.textContent = 'Bukti pembayaran berhasil dikirim & menunggu ACC tim perusahaan.';
-        okEl.classList.remove('hidden');
-        document.getElementById('claimForm').reset();
-        await window.openDetail(currentProjectId);
+        await loadProjects(true);
+        const refreshedOk = document.getElementById('claimOk');
+        if (refreshedOk) {
+          refreshedOk.textContent = 'Bukti pembayaran berhasil dikirim & menunggu ACC tim perusahaan.';
+          refreshedOk.hidden = false;
+        }
       } catch (err) {
         showErr(errEl, err.message);
       } finally {
-        btn.disabled = false;
-        btn.textContent = 'Kirim Bukti Pembayaran';
+        if (btn && btn.isConnected) {
+          btn.disabled = false;
+          btn.innerHTML = prevHtml;
+        }
       }
+    }
+
+    function openInvoiceModal() {
+      if (!selectedDetail || !selectedDetail.project) return;
+      const p = selectedDetail.project;
+      const isPaid = p.payment_status === 'paid';
+      const cashbackRate = Number(p.client_cashback_percent) || 0;
+      const cashbackStatus = isPaid ? 'Siap Dicairkan' : 'Menunggu Pelunasan';
+      const clientName = p.client_name || (user && user.name) || 'Client';
+      const dateText = fmtDateLabel(getProjectDateYmd(p));
+
+      const body = document.getElementById('modal-invoice-body');
+      body.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md bg-light-surface-container-low p-gutter-md rounded-sm border border-light-outline-variant/50">
+          <div>
+            <span class="font-body text-body-sm text-light-on-surface-variant block" data-design-text-token="body-sm">Nomor Invoice</span>
+            <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">${esc(p.invoice_number || 'Tanpa No. Invoice')}</span>
+          </div>
+          <div class="sm:text-right">
+            <span class="font-body text-body-sm text-light-on-surface-variant block" data-design-text-token="body-sm">Status Pembayaran</span>
+            ${renderBadge(p.payment_status)}
+          </div>
+          <div>
+            <span class="font-body text-body-sm text-light-on-surface-variant block" data-design-text-token="body-sm">Ditagihkan Kepada</span>
+            <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">${esc(clientName)}</span>
+          </div>
+          <div class="sm:text-right">
+            <span class="font-body text-body-sm text-light-on-surface-variant block" data-design-text-token="body-sm">Tanggal Proyek</span>
+            <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">${esc(dateText)}</span>
+          </div>
+        </div>
+
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-light-outline-variant/60">
+              <th class="py-gutter-sm font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Komponen Tagihan &amp; Pajak</th>
+              <th class="py-gutter-sm font-label text-label-sm text-light-on-surface-variant">Tarif / Rumus</th>
+              <th class="py-gutter-sm font-label text-label-sm text-light-on-surface-variant text-right" data-design-text-token="label-sm">Nominal</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-light-outline-variant/40">
+            <tr>
+              <td class="py-gutter-sm font-body text-body-md text-light-on-surface">Nilai Pekerjaan</td>
+              <td class="py-gutter-sm font-body text-body-sm text-light-on-surface-variant">Utama</td>
+              <td class="py-gutter-sm font-mono text-mono-sm text-light-on-surface text-right tabular-nums">${rp(p.job_value)}</td>
+            </tr>
+            <tr>
+              <td class="py-gutter-sm font-body text-body-md text-light-on-surface">Fee Management</td>
+              <td class="py-gutter-sm font-body text-body-sm text-light-on-surface-variant">Jasa Manajemen</td>
+              <td class="py-gutter-sm font-mono text-mono-sm text-light-on-surface text-right tabular-nums">${rp(p.fee_management)}</td>
+            </tr>
+            <tr>
+              <td class="py-gutter-sm font-body text-body-md text-light-on-surface">Subtotal</td>
+              <td class="py-gutter-sm font-body text-body-sm text-light-on-surface-variant">Pekerjaan + Fee Mgt</td>
+              <td class="py-gutter-sm font-mono text-mono-sm text-light-on-surface text-right tabular-nums">${rp(p.subtotal_amount)}</td>
+            </tr>
+            <tr>
+              <td class="py-gutter-sm font-body text-body-md text-light-on-surface">DPP (Dasar Pengenaan Pajak)</td>
+              <td class="py-gutter-sm font-body text-body-sm text-light-on-surface-variant">11/12 &times; Subtotal</td>
+              <td class="py-gutter-sm font-mono text-mono-sm text-light-on-surface text-right tabular-nums">${rp(p.dpp_amount)}</td>
+            </tr>
+            <tr>
+              <td class="py-gutter-sm font-body text-body-md text-light-on-surface">PPN</td>
+              <td class="py-gutter-sm font-body text-body-sm text-light-on-surface-variant">${Number(p.ppn_percent) || 12}% &times; DPP</td>
+              <td class="py-gutter-sm font-mono text-mono-sm text-light-on-surface text-right tabular-nums">${rp(p.ppn_amount)}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="border-t border-light-outline-variant/60 pt-gutter-md flex flex-col gap-gutter-xs">
+          <div class="flex justify-between items-center">
+            <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Grand Total Tagihan</span>
+            <span class="font-headline text-headline-md text-light-primary-container tabular-nums" data-design-text-token="headline-md">${rp(p.grand_total)}</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">PPh 22 (${Number(p.pph_percent) || 1.5}% &times; Subtotal)</span>
+            <span class="font-mono text-mono-md text-light-error tabular-nums" data-design-text-token="mono-md">- ${rp(p.pph_amount)}</span>
+          </div>
+          <div class="flex justify-between items-center pt-gutter-xs border-t border-light-outline-variant/40">
+            <span class="font-label text-label-lg text-light-on-surface">Netto Diterima Perusahaan</span>
+            <span class="font-mono text-mono-md text-light-on-surface font-semibold tabular-nums">${rp(p.netto_amount)}</span>
+          </div>
+          <div class="flex justify-between items-center pt-gutter-xs">
+            <span class="font-body text-body-sm text-light-secondary" data-design-text-token="body-sm">Komisi Cashback (${cashbackRate}% Fee Mgt) — ${cashbackStatus}</span>
+            <span class="font-mono text-mono-md text-light-secondary font-semibold tabular-nums" data-design-text-token="mono-md">${rp(p.client_cashback_amount)}</span>
+          </div>
+        </div>
+
+        ${p.invoice_pdf_url
+          ? `<div class="pt-gutter-sm border-t border-light-outline-variant/60 flex justify-end">
+              <a href="${esc(API_ROOT + p.invoice_pdf_url)}" target="_blank" rel="noopener" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-sm bg-light-primary-container text-light-on-primary font-label text-label-lg hover:bg-light-primary transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">picture_as_pdf</span>
+                <span>Lihat / Unduh PDF Invoice Resmi</span>
+              </a>
+            </div>`
+          : ''}
+      `;
+      document.getElementById('invoice-modal').hidden = false;
+    }
+
+    document.getElementById('btn-close-modal').addEventListener('click', () => {
+      document.getElementById('invoice-modal').hidden = true;
+    });
+
+    document.getElementById('invoice-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'invoice-modal') {
+        document.getElementById('invoice-modal').hidden = true;
+      }
+    });
+
+    ['filter-search', 'filter-date-start', 'filter-date-end', 'filter-status'].forEach(id => {
+      const el = document.getElementById(id);
+      el.addEventListener('input', renderList);
+      el.addEventListener('change', renderList);
+    });
+
+    document.getElementById('btn-reset-filter').addEventListener('click', () => {
+      document.getElementById('filter-search').value = '';
+      document.getElementById('filter-date-start').value = '';
+      document.getElementById('filter-date-end').value = '';
+      document.getElementById('filter-status').value = 'all';
+      renderList();
     });
 
     renderAuth();
     setInterval(() => {
-      if (token && user) loadProjects();
+      if (token && user) loadProjects(false);
     }, 10000);
   </script>
 </body>

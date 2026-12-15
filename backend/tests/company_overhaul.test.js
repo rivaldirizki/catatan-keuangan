@@ -185,6 +185,10 @@ describe('Company Overhaul Test Suite', () => {
     });
     assert.equal(doc.title, 'BAST Lapangan');
 
+    const clientDashboard = await ProjectService.getClientProjects(clientA.user.id);
+    assert.equal(clientDashboard.projects.length, 1);
+    assert.equal(clientDashboard.projects[0].documents_count, 1);
+
     // Client B cannot access Client A's project
     await assert.rejects(
       () => ProjectService.getClientProjectById(clientB.user.id, proj.id),

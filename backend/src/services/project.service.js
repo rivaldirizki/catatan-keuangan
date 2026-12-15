@@ -130,7 +130,8 @@ function normalizeProjectRow(p) {
     current_income: income,
     current_expense: expense,
     net_profit: netProfit,
-    budget_progress: budgetProgress
+    budget_progress: budgetProgress,
+    documents_count: Number(p.documents_count) || 0
   };
 }
 
@@ -630,7 +631,15 @@ export const ProjectService = {
       'SELECT * FROM projects WHERE client_user_id = ? ORDER BY id DESC',
       [clientUserId]
     );
-    const projects = (rows || []).map(normalizeProjectRow);
+    const docCounts = await Promise.all(
+      (rows || []).map(async (r) => {
+        const docs = await db.query('SELECT id FROM project_documents WHERE project_id = ?', [r.id]);
+        return (docs || []).length;
+      })
+    );
+    const projects = (rows || []).map((r, idx) =>
+      normalizeProjectRow({ ...r, documents_count: docCounts[idx] })
+    );
     let paidCount = 0;
     let unpaidCount = 0;
     let totalGrandTotal = 0;

@@ -456,14 +456,20 @@ app.get('/api/v1/sync/version', authenticateJWT, async (req, res) => {
     const companyId = user.company_id || null;
     const familyId = user.family_id || null;
 
-    const [txRows, walletRows, debtRows, projectRows] = await Promise.all([
+    const [txRows, walletRows, debtRows, projectRows, cbRows] = await Promise.all([
       db.query('SELECT COUNT(*) AS cnt, COALESCE(MAX(id), 0) AS max_id FROM transactions'),
       db.query('SELECT COUNT(*) AS cnt, COALESCE(SUM(balance), 0) AS sum_bal FROM wallets'),
       db.query('SELECT COUNT(*) AS cnt, COALESCE(SUM(remaining_amount), 0) AS sum_rem FROM debts'),
       companyId
         ? db.query('SELECT COUNT(*) AS cnt, COALESCE(SUM(current_income - current_expense), 0) AS sum_margin FROM projects WHERE company_id = ?', [companyId])
-        : Promise.resolve([{ cnt: 0, sum_margin: 0 }])
+        : Promise.resolve([{ cnt: 0, sum_margin: 0 }]),
+      companyId
+        ? db.query('SELECT id, status FROM project_cashback_disbursements WHERE company_id = ?', [companyId]).catch(() => [])
+        : Promise.resolve([])
     ]);
+
+    const cbTotal = Array.isArray(cbRows) ? cbRows.length : 0;
+    const cbPending = Array.isArray(cbRows) ? cbRows.filter(r => r.status === 'requested').length : 0;
 
     const version = [
       txRows?.[0]?.cnt || 0,
@@ -474,6 +480,8 @@ app.get('/api/v1/sync/version', authenticateJWT, async (req, res) => {
       debtRows?.[0]?.sum_rem || 0,
       projectRows?.[0]?.cnt || 0,
       projectRows?.[0]?.sum_margin || 0,
+      cbTotal,
+      cbPending,
       companyId || 0,
       familyId || 0
     ].join(':');
@@ -611,6 +619,41 @@ app.post('/api/v1/projects/:id/cashback-disbursements/:disbId/reject', authentic
       Number(req.params.disbId),
       req.body || {}
     );
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.get('/api/v1/company/cashback-disbursements', authenticateJWT, async (req, res) => {
+  try {
+    const user = await AuthService.getUserById(req.user.id);
+    if (!user || !user.company_id) {
+      return res.json({ summary: { requested_count: 0, requested_amount: 0, disbursed_count: 0, disbursed_amount: 0 }, items: [] });
+    }
+    const data = await ProjectService.getCompanyCashbackDisbursements(user.company_id);
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/v1/company/cashback-disbursements/approve', authenticateJWT, async (req, res) => {
+  try {
+    const user = await AuthService.getUserById(req.user.id);
+    if (!user || !user.company_id) return res.status(400).json({ error: 'Pengguna belum terhubung ke perusahaan' });
+    const result = await ProjectService.approveCashbackBatchOrItem(user.company_id, user.id, req.body || {});
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.post('/api/v1/company/cashback-disbursements/reject', authenticateJWT, async (req, res) => {
+  try {
+    const user = await AuthService.getUserById(req.user.id);
+    if (!user || !user.company_id) return res.status(400).json({ error: 'Pengguna belum terhubung ke perusahaan' });
+    const result = await ProjectService.rejectCashbackBatchOrItem(user.company_id, user.id, req.body || {});
     res.json(result);
   } catch (err) {
     res.status(400).json({ error: err.message });

@@ -52,6 +52,13 @@ class FinanceProvider extends ChangeNotifier {
   List<Map<String, dynamic>> _outstandingProjects = [];
   Map<String, dynamic> _capitalSummary = {'total_capital_transferred': 0, 'total_capital_remaining': 0, 'total_capital_repaid': 0};
   List<Map<String, dynamic>> _capitalInvestments = [];
+  Map<String, dynamic> _cashbackSummary = {
+    'requested_count': 0,
+    'requested_amount': 0,
+    'disbursed_count': 0,
+    'disbursed_amount': 0,
+  };
+  List<Map<String, dynamic>> _cashbackDisbursements = [];
   Map<String, dynamic> _companySummary = {
     'cash_balance': 0,
     'total_project_margin': 0,
@@ -183,6 +190,9 @@ class FinanceProvider extends ChangeNotifier {
   List<Map<String, dynamic>> get outstandingProjects => _outstandingProjects;
   Map<String, dynamic> get capitalSummary => _capitalSummary;
   List<Map<String, dynamic>> get capitalInvestments => _capitalInvestments;
+  Map<String, dynamic> get cashbackSummary => _cashbackSummary;
+  List<Map<String, dynamic>> get cashbackDisbursements => _cashbackDisbursements;
+  int get pendingCashbackCount => int.tryParse(_cashbackSummary['requested_count']?.toString() ?? '0') ?? 0;
 
   int get totalBalance => _totalBalance;
   int get totalIncome => _totalIncome;
@@ -323,6 +333,13 @@ class FinanceProvider extends ChangeNotifier {
         _companyCashflowEntries = [];
         _outstandingProjects = [];
         _capitalInvestments = [];
+        _cashbackDisbursements = [];
+        _cashbackSummary = {
+          'requested_count': 0,
+          'requested_amount': 0,
+          'disbursed_count': 0,
+          'disbursed_amount': 0,
+        };
         _companySummary = {
           'cash_balance': 0,
           'total_project_margin': 0,
@@ -418,10 +435,11 @@ class FinanceProvider extends ChangeNotifier {
 
   Future<void> fetchCompanyReportsInternal() async {
     try {
-      final results = await Future.wait([
+      final results = await Future.wait<dynamic>([
         apiClient.get(ApiConstants.companyCashflowLedger),
         apiClient.get(ApiConstants.companyOutstandingProjects),
         apiClient.get(ApiConstants.companyCapitalInvestments),
+        apiClient.get(ApiConstants.companyCashbackDisbursements).catchError((_) => null),
       ]);
       if (results[0] is Map<String, dynamic>) {
         final cash = results[0] as Map<String, dynamic>;
@@ -437,6 +455,11 @@ class FinanceProvider extends ChangeNotifier {
         final cap = results[2] as Map<String, dynamic>;
         _capitalSummary = (cap['summary'] as Map<String, dynamic>?) ?? _capitalSummary;
         _capitalInvestments = ((cap['items'] as List<dynamic>?) ?? []).cast<Map<String, dynamic>>();
+      }
+      if (results[3] is Map<String, dynamic>) {
+        final cb = results[3] as Map<String, dynamic>;
+        _cashbackSummary = (cb['summary'] as Map<String, dynamic>?) ?? _cashbackSummary;
+        _cashbackDisbursements = ((cb['items'] as List<dynamic>?) ?? []).cast<Map<String, dynamic>>();
       }
     } catch (_) {}
   }
@@ -637,6 +660,60 @@ class FinanceProvider extends ChangeNotifier {
       await apiClient.post(ApiConstants.projectClaimReject(projectId, claimId), body: {
         'review_notes': reason,
       });
+      return true;
+    } catch (e) {
+      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> approveCompanyCashback({
+    List<int>? disbursementIds,
+    String? batchRef,
+    int? projectId,
+    int? disbursementId,
+    int? walletId,
+    String? transferDate,
+    String? proofUrl,
+    String reviewNotes = '',
+  }) async {
+    try {
+      await apiClient.post(ApiConstants.companyCashbackApprove, body: {
+        if (disbursementIds != null && disbursementIds.isNotEmpty) 'disbursement_ids': disbursementIds,
+        if (batchRef != null && batchRef.isNotEmpty) 'batch_ref': batchRef,
+        if (projectId != null) 'project_id': projectId,
+        if (disbursementId != null) 'disbursement_id': disbursementId,
+        if (walletId != null) 'wallet_id': walletId,
+        if (transferDate != null && transferDate.isNotEmpty) 'transfer_date': transferDate,
+        if (proofUrl != null && proofUrl.isNotEmpty) 'proof_url': proofUrl,
+        if (reviewNotes.trim().isNotEmpty) 'review_notes': reviewNotes.trim(),
+      });
+      await fetchDashboard();
+      return true;
+    } catch (e) {
+      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> rejectCompanyCashback({
+    List<int>? disbursementIds,
+    String? batchRef,
+    int? projectId,
+    int? disbursementId,
+    String reason = '',
+  }) async {
+    try {
+      await apiClient.post(ApiConstants.companyCashbackReject, body: {
+        if (disbursementIds != null && disbursementIds.isNotEmpty) 'disbursement_ids': disbursementIds,
+        if (batchRef != null && batchRef.isNotEmpty) 'batch_ref': batchRef,
+        if (projectId != null) 'project_id': projectId,
+        if (disbursementId != null) 'disbursement_id': disbursementId,
+        'review_notes': reason.trim().isNotEmpty ? reason.trim() : 'Ditolak oleh tim keuangan',
+      });
+      await fetchDashboard();
       return true;
     } catch (e) {
       _errorMessage = e.toString().replaceAll('Exception: ', '');

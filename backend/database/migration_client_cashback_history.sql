@@ -6,6 +6,7 @@
 CREATE TABLE IF NOT EXISTS `project_cashback_disbursements` (
   `id` INT(11) NOT NULL AUTO_INCREMENT,
   `ref_code` VARCHAR(40) NOT NULL,
+  `batch_ref` VARCHAR(40) NULL DEFAULT NULL,
   `project_id` INT(11) NOT NULL,
   `company_id` INT(11) NOT NULL,
   `client_user_id` INT(11) NOT NULL,

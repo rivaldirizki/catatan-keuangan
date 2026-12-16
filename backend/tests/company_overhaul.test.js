@@ -292,4 +292,114 @@ describe('Company Overhaul Test Suite', () => {
     assert.equal(cbHist.records[0].paid_date, '2026-12-15');
     assert.equal(cbHist.records[0].proof_url, '/uploads/project-docs/cb-tf.jpg');
   });
+
+  it('should support partial nominal and multi-project FIFO batch cashback disbursement & deduct company balance on ACC', async () => {
+    const owner = await AuthService.register('BatchOwner', `batch_owner_${Date.now()}@co.com`, 'secret123');
+    const client = await AuthService.register('BatchClient', `batch_client_${Date.now()}@client.com`, 'secret123');
+    const comp = await CompanyService.createCompany(owner.user.id, 'LINC Batch');
+    const compWallets = await WalletService.getWallets(owner.user.id, null, false, comp.id, true);
+    const walletId = compWallets[0].id;
+
+    // Project 1: fee 10M * 20% = 2.000.000 cashback; paid 50M
+    const p1 = await ProjectService.createProject(comp.id, owner.user.id, {
+      name: 'Proyek Alpha',
+      job_value: 40000000,
+      fee_management: 10000000,
+      client_user_id: client.user.id,
+      client_cashback_percent: 20,
+      payment_status: 'paid',
+    });
+    await ProjectService.recordTransaction(owner.user.id, comp.id, p1.id, {
+      wallet_id: walletId,
+      type: 'income',
+      amount: 50000000,
+      notes: 'Pelunasan Proyek Alpha',
+    });
+
+    // Project 2: fee 15M * 20% = 3.000.000 cashback; paid 60M
+    const p2 = await ProjectService.createProject(comp.id, owner.user.id, {
+      name: 'Proyek Beta',
+      job_value: 45000000,
+      fee_management: 15000000,
+      client_user_id: client.user.id,
+      client_cashback_percent: 20,
+      payment_status: 'paid',
+    });
+    await ProjectService.recordTransaction(owner.user.id, comp.id, p2.id, {
+      wallet_id: walletId,
+      type: 'income',
+      amount: 60000000,
+      notes: 'Pelunasan Proyek Beta',
+    });
+
+    // 1. Partial nominal request on single project (1.200.000 of 2.000.000)
+    const partialReq = await ProjectService.requestCashbackDisbursement(client.user.id, {
+      project_ids: [p1.id],
+      amount: 1200000,
+      bank_name: 'BCA',
+      account_number: '888001122',
+      account_name: 'Batch Client',
+    });
+    assert.equal(partialReq.total_amount, 1200000);
+    assert.equal(partialReq.requested_count, 1);
+
+    let hist = await ProjectService.getClientCashbackHistory(client.user.id);
+    assert.equal(hist.summary.processing_amount, 1200000);
+    assert.equal(hist.summary.ready_amount, 3800000); // 800k left on P1 + 3M on P2
+    const readyP1 = hist.records.find(r => r.project_id === p1.id && r.status === 'Siap Dicairkan');
+    assert.equal(readyP1.amount, 800000);
+
+    // 2. Cross-project FIFO batch nominal request (2.500.000 -> 800.000 from P1 + 1.700.000 from P2)
+    const fifoReq = await ProjectService.requestCashbackDisbursement(client.user.id, {
+      amount: 2500000,
+      bank_name: 'Mandiri',
+      account_number: '999002233',
+      account_name: 'Batch Client',
+    });
+    assert.equal(fifoReq.total_amount, 2500000);
+    assert.equal(fifoReq.requested_count, 2);
+    assert.ok(fifoReq.batch_ref && fifoReq.batch_ref.startsWith('CB-B-'));
+
+    // Company list groups the FIFO batch as one item
+    let compList = await ProjectService.getCompanyCashbackDisbursements(comp.id);
+    assert.equal(compList.summary.requested_count, 2); // 1 partial + 1 batch group
+    assert.equal(compList.summary.requested_amount, 3700000);
+    const batchItem = compList.items.find(i => i.batch_ref === fifoReq.batch_ref);
+    assert.ok(batchItem);
+    assert.equal(batchItem.amount, 2500000);
+    assert.equal(batchItem.allocations.length, 2);
+
+    const summaryBefore = await CompanyService.getCompanySummary(comp.id);
+    const ledgerBefore = await TransactionService.getCompanyCashflowLedger(comp.id);
+
+    // Approve FIFO batch -> deducts company wallet once for 2.500.000 & updates project expenses + real_balance
+    const accBatch = await ProjectService.approveCashbackBatchOrItem(comp.id, owner.user.id, {
+      batch_ref: fifoReq.batch_ref,
+      wallet_id: walletId,
+      transfer_date: '2026-12-16',
+      proof_url: '/uploads/receipts/batch-tf.jpg',
+      review_notes: 'Transfer batch lunas',
+    });
+    assert.equal(accBatch.status, 'disbursed');
+    assert.equal(accBatch.total_amount, 2500000);
+
+    const summaryAfter = await CompanyService.getCompanySummary(comp.id);
+    const ledgerAfter = await TransactionService.getCompanyCashflowLedger(comp.id);
+    const walletsAfter = await WalletService.getWallets(owner.user.id, null, false, comp.id, true);
+
+    assert.equal(walletsAfter[0].balance, 110000000 - 2500000);
+    assert.equal(summaryAfter.real_balance, summaryBefore.real_balance - 2500000);
+    assert.equal(summaryAfter.total_project_margin, summaryBefore.total_project_margin - 2500000);
+    assert.equal(ledgerAfter.summary.final_balance, ledgerBefore.summary.final_balance - 2500000);
+
+    const p1Detail = await ProjectService.getProjectById(comp.id, p1.id);
+    const p2Detail = await ProjectService.getProjectById(comp.id, p2.id);
+    assert.equal(p1Detail.project.current_expense, 800000);
+    assert.equal(p2Detail.project.current_expense, 1700000);
+
+    hist = await ProjectService.getClientCashbackHistory(client.user.id);
+    assert.equal(hist.summary.disbursed_amount, 2500000);
+    assert.equal(hist.summary.processing_amount, 1200000);
+    assert.equal(hist.summary.ready_amount, 1300000); // 1.3M remaining on P2
+  });
 });

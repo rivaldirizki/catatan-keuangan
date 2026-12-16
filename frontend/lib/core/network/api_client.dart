@@ -133,6 +133,12 @@ class ApiClient {
   dynamic _handleResponse(http.Response response) {
     dynamic data;
     if (response.body.isNotEmpty) {
+      final trimmed = response.body.trimLeft();
+      if (trimmed.startsWith('<')) {
+        throw Exception(
+          'Server mengembalikan respons HTML/non-JSON (HTTP ${response.statusCode}). Jika baru restart Node.js di cPanel, tunggu beberapa detik lalu coba lagi.',
+        );
+      }
       try {
         data = jsonDecode(response.body);
       } catch (_) {

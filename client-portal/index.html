@@ -532,6 +532,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     let cashbackSummary = null;
     let cashbackRecords = [];
     let cbRequestProjectIds = [];
+    let cbRequestMaxAmount = 0;
 
     const rp = (n) => 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID');
 
@@ -1296,9 +1297,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       tbody.innerHTML = filtered.map(r => {
         let actionBtn = `<span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Menunggu lunas</span>`;
         if (r.status === 'Sudah Dicairkan') {
-          actionBtn = `<button type="button" onclick="openCashbackReceipt(${Number(r.project_id)})" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-primary-container font-label text-label-sm hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-body-md" aria-hidden="true">receipt</span><span data-design-text-token="label-sm">Bukti Transfer</span></button>`;
+          actionBtn = `<button type="button" onclick="openCashbackReceipt(${Number(r.id)})" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-primary-container font-label text-label-sm hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-body-md" aria-hidden="true">receipt</span><span data-design-text-token="label-sm">Bukti Transfer</span></button>`;
         } else if (r.status === 'Sedang Diproses') {
-          actionBtn = `<button type="button" onclick="openCashbackReceipt(${Number(r.project_id)})" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-secondary font-label text-label-sm hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-body-md" aria-hidden="true">visibility</span><span data-design-text-token="label-sm">Detail Pengajuan</span></button>`;
+          actionBtn = `<button type="button" onclick="openCashbackReceipt(${Number(r.id)})" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-secondary font-label text-label-sm hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-body-md" aria-hidden="true">visibility</span><span data-design-text-token="label-sm">Detail Pengajuan</span></button>`;
         } else if (r.status === 'Siap Dicairkan') {
           actionBtn = `<button type="button" onclick="openPayoutRequestModal([${Number(r.project_id)}])" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-sm bg-light-primary-container text-light-on-primary font-label text-label-sm hover:bg-light-primary"><span data-design-text-token="label-sm">Cairkan</span></button>`;
         }
@@ -1311,7 +1312,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </td>
             <td class="px-gutter-lg py-gutter-md">
               <p class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">${esc(r.project_name)}</p>
-              <p class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">${esc(r.invoice_number)}</p>
+              <p class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">${esc(r.invoice_number)}${r.notes ? ' • ' + esc(r.notes) : ''}</p>
             </td>
             <td class="px-gutter-lg py-gutter-md">
               <p class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">${esc(r.bank_display || 'Belum diatur')}</p>
@@ -1327,8 +1328,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       }).join('');
     }
 
-    function openCashbackReceipt(projectId) {
-      const r = cashbackRecords.find(item => Number(item.project_id) === Number(projectId));
+    function openCashbackReceipt(disbId) {
+      const r = cashbackRecords.find(item => Number(item.id) === Number(disbId));
       if (!r) return;
       const isDisbursed = r.status === 'Sudah Dicairkan';
       document.getElementById('cb-modal-ref').textContent = isDisbursed
@@ -1361,26 +1362,51 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       document.getElementById('cb-modal').hidden = false;
     }
 
+    function onCbAmountInput(input) {
+      const digits = input.value.replace(/[^0-9]/g, '');
+      const val = digits ? Number(digits) : 0;
+      input.value = digits ? val.toLocaleString('id-ID') : '';
+      const remEl = document.getElementById('cbRemainingPreview');
+      if (remEl) {
+        if (val > cbRequestMaxAmount) {
+          remEl.textContent = `Melebihi saldo siap cair (${rp(cbRequestMaxAmount)})`;
+          remEl.className = 'font-body text-body-sm text-light-error';
+        } else {
+          remEl.textContent = `Sisa siap cair setelah pengajuan: ${rp(Math.max(0, cbRequestMaxAmount - val))}`;
+          remEl.className = 'font-body text-body-sm text-light-on-surface-variant';
+        }
+      }
+    }
+
     function openPayoutRequestModal(projectIds) {
       const targets = cashbackRecords.filter(r => projectIds.includes(Number(r.project_id)) && r.can_disburse);
       if (targets.length === 0) return;
       cbRequestProjectIds = targets.map(t => Number(t.project_id));
       const total = targets.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+      cbRequestMaxAmount = total;
       const defBank = (cashbackSummary && cashbackSummary.default_bank) || {};
 
       document.getElementById('cb-modal-ref').textContent = `${targets.length} Proyek Siap Cair`;
       document.getElementById('cb-modal-title').textContent = 'Ajukan Pencairan Cashback';
       document.getElementById('cb-modal-body').innerHTML = `
         <div class="bg-light-surface-container-low rounded-sm p-gutter-md border border-light-outline-variant/50 flex flex-col gap-gutter-xs">
-          <span class="font-label text-label-sm text-light-on-surface-variant">Rincian Proyek (${targets.length})</span>
+          <span class="font-label text-label-sm text-light-on-surface-variant">Sumber Saldo Siap Cair (${targets.length} Proyek)</span>
           ${targets.map(t => `<div class="flex justify-between gap-gutter-sm text-body-sm"><span class="text-light-on-surface truncate">${esc(t.project_name)}</span><span class="font-mono text-light-on-surface tabular-nums shrink-0">${rp(t.amount)}</span></div>`).join('')}
           <div class="flex justify-between items-center pt-gutter-xs mt-gutter-xs border-t border-light-outline-variant/60">
-            <span class="font-label text-label-lg text-light-on-surface">Total Pengajuan</span>
+            <span class="font-label text-label-lg text-light-on-surface">Maksimal Siap Cair</span>
             <span class="font-headline text-headline-md text-light-primary-container tabular-nums">${rp(total)}</span>
           </div>
         </div>
         <div id="cbReqErr" hidden class="p-gutter-sm rounded-sm bg-light-error-container text-light-on-error-container font-label text-label-sm"></div>
         <form id="cbRequestForm" onsubmit="submitCashbackRequest(event)" class="flex flex-col gap-gutter-sm">
+          <label class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span class="font-label text-label-sm text-light-on-surface-variant">Nominal Pencairan (Rp)</span>
+              <button type="button" onclick="const inp=document.getElementById('cbRequestAmount');inp.value='${total.toLocaleString('id-ID')}';onCbAmountInput(inp);" class="font-label text-label-sm text-light-primary-container hover:underline">Cairkan Semua</button>
+            </div>
+            <input id="cbRequestAmount" type="text" inputmode="numeric" value="${total.toLocaleString('id-ID')}" oninput="onCbAmountInput(this)" placeholder="Masukkan nominal pencairan" required class="w-full rounded-sm border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-mono text-mono-md text-light-on-surface focus:border-light-primary-container focus:ring-1 focus:ring-light-primary-container" />
+            <span id="cbRemainingPreview" class="font-body text-body-sm text-light-on-surface-variant">Sisa siap cair setelah pengajuan: Rp 0</span>
+          </label>
           <label class="flex flex-col gap-gutter-xs">
             <span class="font-label text-label-sm text-light-on-surface-variant">Nama Bank</span>
             <input id="cbBankName" type="text" value="${esc(defBank.bank_name || '')}" placeholder="Contoh: BCA / Mandiri / BNI" required class="w-full rounded-sm border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-light-primary-container focus:ring-1 focus:ring-light-primary-container" />
@@ -1410,6 +1436,16 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       e.preventDefault();
       const errEl = document.getElementById('cbReqErr');
       errEl.hidden = true;
+      const amtEl = document.getElementById('cbRequestAmount');
+      const requestedAmount = Number((amtEl ? amtEl.value : '').replace(/[^0-9]/g, ''));
+      if (!requestedAmount || requestedAmount <= 0) {
+        showErr(errEl, 'Nominal pencairan harus lebih besar dari 0');
+        return;
+      }
+      if (requestedAmount > cbRequestMaxAmount) {
+        showErr(errEl, `Nominal pencairan melebihi batas siap cair (${rp(cbRequestMaxAmount)})`);
+        return;
+      }
       const btn = document.getElementById('cbSubmitBtn');
       const prevHtml = btn.innerHTML;
       btn.disabled = true;
@@ -1420,6 +1456,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           method: 'POST',
           body: JSON.stringify({
             project_ids: cbRequestProjectIds,
+            amount: requestedAmount,
             bank_name: document.getElementById('cbBankName').value.trim(),
             account_number: document.getElementById('cbAccountNumber').value.trim(),
             account_name: document.getElementById('cbAccountName').value.trim(),

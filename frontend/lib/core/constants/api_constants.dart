@@ -25,6 +25,9 @@ class ApiConstants {
   static const String companyCashflowLedger = '/company/cashflow-ledger';
   static const String companyOutstandingProjects = '/company/outstanding-projects';
   static const String companyCapitalInvestments = '/company/capital-investments';
+  static const String companyCashbackDisbursements = '/company/cashback-disbursements';
+  static const String companyCashbackApprove = '/company/cashback-disbursements/approve';
+  static const String companyCashbackReject = '/company/cashback-disbursements/reject';
   static const String syncVersion = '/sync/version';
   static const String uploadReceipt = '/uploads/receipt';
   static const String uploadInvoice = '/uploads/invoice';

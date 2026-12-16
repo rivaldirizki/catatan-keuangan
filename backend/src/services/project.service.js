@@ -10,6 +10,7 @@ async function ensureCashbackTable() {
       CREATE TABLE IF NOT EXISTS project_cashback_disbursements (
         id INT AUTO_INCREMENT PRIMARY KEY,
         ref_code VARCHAR(40) NOT NULL UNIQUE,
+        batch_ref VARCHAR(40) NULL DEFAULT NULL,
         project_id INT NOT NULL,
         company_id INT NOT NULL,
         client_user_id INT NOT NULL,
@@ -26,10 +27,14 @@ async function ensureCashbackTable() {
         review_notes TEXT NULL,
         transaction_id INT NULL DEFAULT NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_cb_batch (batch_ref),
         INDEX idx_cb_project_status (project_id, status),
         INDEX idx_cb_client_status (client_user_id, status)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     `);
+    try {
+      await db.query('ALTER TABLE project_cashback_disbursements ADD COLUMN batch_ref VARCHAR(40) NULL DEFAULT NULL AFTER ref_code');
+    } catch (_) {}
     cashbackTableEnsured = true;
   } catch (err) {
     console.warn('[Cashback] ensureCashbackTable note:', err.message);
@@ -907,17 +912,22 @@ export const ProjectService = {
       return `${bankName || 'Rekening'} ${tail}`.trim();
     };
 
-    // Group disbursements per project, prioritizing disbursed -> requested -> latest rejected
-    const disbByProject = new Map();
+    const projMap = new Map();
+    const disbursedByProj = new Map();
+    const requestedByProj = new Map();
+
+    for (const raw of rawProjects || []) {
+      const p = normalizeProjectRow(raw);
+      projMap.set(p.id, p);
+    }
+
     for (const d of disbList) {
       const pid = Number(d.project_id);
-      const existing = disbByProject.get(pid);
-      if (!existing) {
-        disbByProject.set(pid, d);
-      } else if (existing.status === 'rejected' && d.status !== 'rejected') {
-        disbByProject.set(pid, d);
-      } else if (existing.status === 'requested' && d.status === 'disbursed') {
-        disbByProject.set(pid, d);
+      const amt = Number(d.amount) || 0;
+      if (d.status === 'disbursed') {
+        disbursedByProj.set(pid, (disbursedByProj.get(pid) || 0) + amt);
+      } else if (d.status === 'requested') {
+        requestedByProj.set(pid, (requestedByProj.get(pid) || 0) + amt);
       }
     }
 
@@ -938,64 +948,103 @@ export const ProjectService = {
     let disbursedAmount = 0;
     let disbursedCount = 0;
 
-    for (const raw of rawProjects || []) {
-      const p = normalizeProjectRow(raw);
-      const d = disbByProject.get(p.id) || null;
-      const cashbackAmt = d ? Number(d.amount) || 0 : p.client_cashback_amount;
-      if (cashbackAmt <= 0 && !d) continue;
-
-      let statusLabel;
-      if (d && d.status === 'disbursed') {
-        statusLabel = 'Sudah Dicairkan';
-        disbursedAmount += cashbackAmt;
+    // 1. Render all active / completed disbursement termins (requested & disbursed)
+    for (const d of disbList) {
+      if (d.status === 'rejected') continue;
+      const pid = Number(d.project_id);
+      const p = projMap.get(pid);
+      const amt = Number(d.amount) || 0;
+      const statusLabel = d.status === 'disbursed' ? 'Sudah Dicairkan' : 'Sedang Diproses';
+      if (d.status === 'disbursed') {
+        disbursedAmount += amt;
         disbursedCount++;
-      } else if (d && d.status === 'requested') {
-        statusLabel = 'Sedang Diproses';
-        processingAmount += cashbackAmt;
+      } else {
+        processingAmount += amt;
         processingCount++;
-      } else if (p.payment_status === 'paid') {
-        statusLabel = 'Siap Dicairkan';
-        readyAmount += cashbackAmt;
+      }
+      const dateStr = toYmd(d.created_at, getWibDateString());
+      records.push({
+        id: Number(d.id),
+        project_id: pid,
+        ref_code: d.ref_code,
+        batch_ref: d.batch_ref || null,
+        date: dateStr,
+        project_name: p ? p.name : `Proyek #${pid}`,
+        invoice_number: p?.invoice_number || 'Tanpa No. Invoice',
+        bank_name: d.bank_name || '',
+        account_number: d.account_number || '',
+        account_name: d.account_name || clientUser?.name || 'Client',
+        bank_display: maskBank(d.bank_name, d.account_number),
+        amount: amt,
+        total_project_cashback: p ? p.client_cashback_amount : amt,
+        cashback_percent: p ? p.client_cashback_percent : 0,
+        status: statusLabel,
+        disbursement_status: d.status,
+        paid_date: d.paid_date ? toYmd(d.paid_date, null) : null,
+        proof_url: d.proof_url || null,
+        notes: d.notes || '',
+        review_notes: d.review_notes || '',
+        can_disburse: false
+      });
+    }
+
+    // 2. Render remaining ready cashback or pending invoice projects
+    for (const p of projMap.values()) {
+      const totalCb = p.client_cashback_amount;
+      if (totalCb <= 0) continue;
+
+      const used = (disbursedByProj.get(p.id) || 0) + (requestedByProj.get(p.id) || 0);
+      const remaining = Math.max(0, totalCb - used);
+      if (remaining <= 0) continue;
+
+      const isPaid = p.payment_status === 'paid';
+      const statusLabel = isPaid ? 'Siap Dicairkan' : 'Menunggu Pelunasan';
+      if (isPaid) {
+        readyAmount += remaining;
         readyCount++;
       } else {
-        statusLabel = 'Menunggu Pelunasan';
-        pendingAmount += cashbackAmt;
+        pendingAmount += remaining;
         pendingCount++;
       }
 
-      const rawDate = (d && d.created_at) || p.start_date || p.created_at || getWibDateString();
+      const rawDate = p.start_date || p.created_at || getWibDateString();
       const dateStr = toYmd(rawDate, getWibDateString());
       const yearStr = dateStr.slice(0, 4) || getWibDateString().slice(0, 4);
-      const refCode = d && d.ref_code
-        ? d.ref_code
-        : `CB-${yearStr}-${String(p.id).padStart(3, '0')}`;
-
-      const bankName = d ? d.bank_name : defaultBank.bank_name;
-      const accountNumber = d ? d.account_number : defaultBank.account_number;
-      const accountName = d ? d.account_name : (defaultBank.account_name || clientUser?.name || 'Client');
 
       records.push({
-        id: d ? Number(d.id) : null,
+        id: null,
         project_id: p.id,
-        ref_code: refCode,
+        ref_code: `CB-${yearStr}-${String(p.id).padStart(3, '0')}`,
+        batch_ref: null,
         date: dateStr,
         project_name: p.name,
         invoice_number: p.invoice_number || 'Tanpa No. Invoice',
-        bank_name: bankName || '',
-        account_number: accountNumber || '',
-        account_name: accountName,
-        bank_display: bankName && accountNumber ? maskBank(bankName, accountNumber) : 'Belum diatur',
-        amount: cashbackAmt,
+        bank_name: defaultBank.bank_name,
+        account_number: defaultBank.account_number,
+        account_name: defaultBank.account_name || clientUser?.name || 'Client',
+        bank_display: defaultBank.bank_name && defaultBank.account_number
+          ? maskBank(defaultBank.bank_name, defaultBank.account_number)
+          : 'Belum diatur',
+        amount: remaining,
+        total_project_cashback: totalCb,
         cashback_percent: p.client_cashback_percent,
         status: statusLabel,
-        disbursement_status: d ? d.status : null,
-        paid_date: d && d.paid_date ? toYmd(d.paid_date, null) : null,
-        proof_url: d && d.proof_url ? d.proof_url : null,
-        notes: d && d.notes ? d.notes : '',
-        review_notes: d && d.review_notes ? d.review_notes : '',
-        can_disburse: statusLabel === 'Siap Dicairkan'
+        disbursement_status: null,
+        paid_date: null,
+        proof_url: null,
+        notes: used > 0 ? `Sisa dari total komisi Rp ${totalCb.toLocaleString('id-ID')}` : '',
+        review_notes: '',
+        can_disburse: isPaid
       });
     }
+
+    const statusOrder = { 'Siap Dicairkan': 0, 'Sedang Diproses': 1, 'Menunggu Pelunasan': 2, 'Sudah Dicairkan': 3 };
+    records.sort((a, b) => {
+      const sa = statusOrder[a.status] ?? 9;
+      const sb = statusOrder[b.status] ?? 9;
+      if (sa !== sb) return sa - sb;
+      return String(b.date).localeCompare(String(a.date));
+    });
 
     return {
       summary: {
@@ -1014,14 +1063,11 @@ export const ProjectService = {
     };
   },
 
-  async requestCashbackDisbursement(clientUserId, { project_ids, project_id, bank_name, account_number, account_name, notes = '' } = {}) {
+  async requestCashbackDisbursement(clientUserId, { project_ids, project_id, amount, bank_name, account_number, account_name, notes = '' } = {}) {
     const rawIds = Array.isArray(project_ids)
       ? project_ids
       : (project_id !== undefined && project_id !== null ? [project_id] : []);
     const targetIds = [...new Set(rawIds.map(Number).filter(n => Number.isInteger(n) && n > 0))];
-    if (targetIds.length === 0) {
-      throw new Error('Pilih minimal satu proyek untuk pencairan cashback');
-    }
 
     const cleanBank = String(bank_name || '').trim();
     const cleanAccNum = String(account_number || '').trim();
@@ -1033,54 +1079,90 @@ export const ProjectService = {
     await ensureCashbackTable();
     return await db.transaction(async (trx) => {
       const [projRows, existingDisbs] = await Promise.all([
-        trx.query('SELECT * FROM projects WHERE client_user_id = ?', [clientUserId]),
+        trx.query('SELECT * FROM projects WHERE client_user_id = ? ORDER BY id ASC', [clientUserId]),
         trx.query('SELECT * FROM project_cashback_disbursements WHERE client_user_id = ?', [clientUserId])
       ]);
 
       const projMap = new Map((projRows || []).map(p => [Number(p.id), normalizeProjectRow(p)]));
-      const usedRefs = new Set((existingDisbs || []).map(d => String(d.ref_code)));
+      const usedByProj = new Map();
+      const usedRefs = new Set();
+      for (const d of existingDisbs || []) {
+        usedRefs.add(String(d.ref_code));
+        if (d.status === 'requested' || d.status === 'disbursed') {
+          const pid = Number(d.project_id);
+          usedByProj.set(pid, (usedByProj.get(pid) || 0) + (Number(d.amount) || 0));
+        }
+      }
+
+      // Build ordered list of eligible projects
+      let candidateProjects = [];
+      if (targetIds.length > 0) {
+        for (const pid of targetIds) {
+          const p = projMap.get(pid);
+          if (!p) throw new Error(`Proyek #${pid} tidak ditemukan untuk akun client ini`);
+          if (p.payment_status !== 'paid') throw new Error(`Proyek "${p.name}" belum berstatus Lunas`);
+          const remaining = Math.max(0, p.client_cashback_amount - (usedByProj.get(pid) || 0));
+          if (remaining <= 0) {
+            throw new Error(`Cashback untuk proyek "${p.name}" sudah diajukan atau dicairkan seluruhnya`);
+          }
+          candidateProjects.push({ project: p, remaining });
+        }
+      } else {
+        candidateProjects = [...projMap.values()]
+          .filter(p => p.payment_status === 'paid' && p.client_cashback_amount > 0)
+          .map(p => ({
+            project: p,
+            remaining: Math.max(0, p.client_cashback_amount - (usedByProj.get(p.id) || 0))
+          }))
+          .filter(item => item.remaining > 0);
+      }
+
+      const totalAvailable = candidateProjects.reduce((sum, item) => sum + item.remaining, 0);
+      if (totalAvailable <= 0) {
+        throw new Error('Tidak ada saldo cashback siap dicairkan');
+      }
+
+      const hasExplicitAmount = amount !== undefined && amount !== null && String(amount).trim() !== '';
+      const requestedAmount = hasExplicitAmount ? Math.round(Number(amount)) : totalAvailable;
+      if (!Number.isFinite(requestedAmount) || requestedAmount <= 0) {
+        throw new Error('Nominal pencairan harus lebih besar dari 0');
+      }
+      if (requestedAmount > totalAvailable) {
+        throw new Error(`Nominal pencairan (${requestedAmount}) melebihi saldo cashback siap cair (${totalAvailable})`);
+      }
+
       const yearStr = getWibDateString().slice(0, 4);
-
+      const batchRef = `CB-B-${Date.now().toString().slice(-6)}${Math.floor(10 + Math.random() * 89)}`;
       const created = [];
-      let totalAmount = 0;
+      let needLeft = requestedAmount;
 
-      for (const pid of targetIds) {
-        const p = projMap.get(pid);
-        if (!p) {
-          throw new Error(`Proyek #${pid} tidak ditemukan untuk akun client ini`);
-        }
-        if (p.payment_status !== 'paid') {
-          throw new Error(`Proyek "${p.name}" belum berstatus Lunas`);
-        }
-        if (p.client_cashback_amount <= 0) {
-          throw new Error(`Proyek "${p.name}" tidak memiliki nominal cashback`);
-        }
-        const active = (existingDisbs || []).find(
-          d => Number(d.project_id) === pid && (d.status === 'requested' || d.status === 'disbursed')
-        );
-        if (active) {
-          throw new Error(`Cashback untuk proyek "${p.name}" sudah diajukan atau dicairkan`);
-        }
+      for (const { project: p, remaining } of candidateProjects) {
+        if (needLeft <= 0) break;
+        const take = Math.min(remaining, needLeft);
+        if (take <= 0) continue;
 
-        let refCode = `CB-${yearStr}-${String(pid).padStart(3, '0')}`;
+        let refCode = `CB-${yearStr}-${String(p.id).padStart(3, '0')}`;
         if (usedRefs.has(refCode)) {
-          refCode = `CB-${yearStr}-${String(pid).padStart(3, '0')}-${Math.floor(100 + Math.random() * 900)}`;
+          let seq = 2;
+          while (usedRefs.has(`CB-${yearStr}-${String(p.id).padStart(3, '0')}-${seq}`)) seq++;
+          refCode = `CB-${yearStr}-${String(p.id).padStart(3, '0')}-${seq}`;
         }
         usedRefs.add(refCode);
 
         const ins = await trx.query(
           `INSERT INTO project_cashback_disbursements
-            (ref_code, project_id, company_id, client_user_id, amount, bank_name, account_number, account_name, notes, status)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [refCode, pid, p.company_id, clientUserId, p.client_cashback_amount, cleanBank, cleanAccNum, cleanAccName, String(notes || '').trim(), 'requested']
+            (ref_code, batch_ref, project_id, company_id, client_user_id, amount, bank_name, account_number, account_name, notes, status)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [refCode, batchRef, p.id, p.company_id, clientUserId, take, cleanBank, cleanAccNum, cleanAccName, String(notes || '').trim(), 'requested']
         );
 
-        totalAmount += p.client_cashback_amount;
+        needLeft -= take;
         created.push({
           id: ins.insertId,
           ref_code: refCode,
-          project_id: pid,
-          amount: p.client_cashback_amount,
+          batch_ref: batchRef,
+          project_id: p.id,
+          amount: take,
           bank_name: cleanBank,
           account_number: cleanAccNum,
           account_name: cleanAccName,
@@ -1090,33 +1172,134 @@ export const ProjectService = {
 
       return {
         success: true,
+        batch_ref: batchRef,
         requested_count: created.length,
-        total_amount: totalAmount,
+        total_amount: requestedAmount,
         records: created
       };
     });
   },
 
-  async approveCashbackDisbursement(companyId, reviewerUserId, projectId, disbId, { wallet_id = null, transfer_date = null, proof_url = null, review_notes = '' } = {}) {
-    await ensureCashbackTable();
-    return await db.transaction(async (trx) => {
-      const disbRows = await trx.query(
-        'SELECT * FROM project_cashback_disbursements WHERE id = ? AND project_id = ? AND company_id = ?',
-        [disbId, projectId, companyId]
-      );
-      if (!disbRows || disbRows.length === 0) {
-        throw new Error('Pengajuan pencairan cashback tidak ditemukan');
-      }
-      const disb = disbRows[0];
-      if (disb.status !== 'requested') {
-        throw new Error('Pengajuan pencairan cashback ini sudah diproses sebelumnya');
+  async getCompanyCashbackDisbursements(companyId) {
+    const [disbursements, projects, users] = await Promise.all([
+      safeQueryDisbursements('SELECT * FROM project_cashback_disbursements WHERE company_id = ? ORDER BY id DESC', [companyId]),
+      db.query('SELECT id, name, invoice_number, client_user_id FROM projects WHERE company_id = ?', [companyId]),
+      db.query('SELECT id, name, email FROM users WHERE company_id = ?', [companyId])
+    ]);
+
+    const projMap = new Map((projects || []).map(p => [Number(p.id), p]));
+    const userMap = new Map((users || []).map(u => [Number(u.id), u]));
+
+    const maskBank = (bankName, accountNumber) => {
+      const num = String(accountNumber || '').trim();
+      const tail = num.length >= 4 ? `•••• ${num.slice(-4)}` : num;
+      return `${bankName || 'Rekening'} ${tail}`.trim();
+    };
+
+    const groupsMap = new Map();
+    let requestedCount = 0;
+    let requestedAmount = 0;
+    let disbursedCount = 0;
+    let disbursedAmount = 0;
+
+    for (const d of disbursements || []) {
+      const key = d.batch_ref ? `batch:${d.batch_ref}` : `id:${d.id}`;
+      const p = projMap.get(Number(d.project_id));
+      const u = userMap.get(Number(d.client_user_id));
+      const amt = Number(d.amount) || 0;
+
+      if (!groupsMap.has(key)) {
+        groupsMap.set(key, {
+          group_key: key,
+          primary_id: Number(d.id),
+          primary_project_id: Number(d.project_id),
+          batch_ref: d.batch_ref || null,
+          ref_code: d.ref_code,
+          disbursement_ids: [],
+          client_user_id: Number(d.client_user_id),
+          client_name: u?.name || 'Client',
+          client_email: u?.email || '',
+          bank_name: d.bank_name,
+          account_number: d.account_number,
+          account_name: d.account_name,
+          bank_display: maskBank(d.bank_name, d.account_number),
+          amount: 0,
+          status: d.status,
+          proof_url: d.proof_url || null,
+          paid_date: d.paid_date ? toYmd(d.paid_date, null) : null,
+          notes: d.notes || '',
+          review_notes: d.review_notes || '',
+          created_at: d.created_at,
+          allocations: []
+        });
       }
 
-      const projRows = await trx.query('SELECT * FROM projects WHERE id = ? AND company_id = ?', [projectId, companyId]);
-      if (!projRows || projRows.length === 0) {
-        throw new Error('Proyek tidak ditemukan');
+      const grp = groupsMap.get(key);
+      grp.disbursement_ids.push(Number(d.id));
+      grp.amount += amt;
+      if (d.status === 'requested') grp.status = 'requested';
+      grp.allocations.push({
+        id: Number(d.id),
+        ref_code: d.ref_code,
+        project_id: Number(d.project_id),
+        project_name: p?.name || `Proyek #${d.project_id}`,
+        invoice_number: p?.invoice_number || '-',
+        amount: amt,
+        status: d.status
+      });
+    }
+
+    const items = [...groupsMap.values()];
+    for (const item of items) {
+      if (item.allocations.length > 1 && item.batch_ref) {
+        item.ref_code = item.batch_ref;
       }
-      const project = projRows[0];
+      if (item.status === 'requested') {
+        requestedCount++;
+        requestedAmount += item.amount;
+      } else if (item.status === 'disbursed') {
+        disbursedCount++;
+        disbursedAmount += item.amount;
+      }
+    }
+
+    return {
+      summary: {
+        requested_count: requestedCount,
+        requested_amount: requestedAmount,
+        disbursed_count: disbursedCount,
+        disbursed_amount: disbursedAmount
+      },
+      items
+    };
+  },
+
+  async approveCashbackBatchOrItem(companyId, reviewerUserId, { disbursement_ids, batch_ref, project_id, disbursement_id, wallet_id = null, transfer_date = null, proof_url = null, review_notes = '' } = {}) {
+    await ensureCashbackTable();
+    return await db.transaction(async (trx) => {
+      const allCompDisbs = await trx.query(
+        'SELECT * FROM project_cashback_disbursements WHERE company_id = ?',
+        [companyId]
+      );
+
+      let targets = [];
+      if (Array.isArray(disbursement_ids) && disbursement_ids.length > 0) {
+        const idSet = new Set(disbursement_ids.map(Number));
+        targets = (allCompDisbs || []).filter(d => idSet.has(Number(d.id)));
+      } else if (batch_ref) {
+        targets = (allCompDisbs || []).filter(d => d.batch_ref === batch_ref);
+      } else if (disbursement_id) {
+        targets = (allCompDisbs || []).filter(
+          d => Number(d.id) === Number(disbursement_id) && (!project_id || Number(d.project_id) === Number(project_id))
+        );
+      }
+
+      if (targets.length === 0) {
+        throw new Error('Pengajuan pencairan cashback tidak ditemukan');
+      }
+      if (targets.some(d => d.status !== 'requested')) {
+        throw new Error('Pengajuan pencairan cashback ini sudah diproses sebelumnya');
+      }
 
       let targetWallet = null;
       if (wallet_id) {
@@ -1131,55 +1314,103 @@ export const ProjectService = {
         throw new Error('Dompet kas perusahaan belum tersedia');
       }
 
-      const amount = Number(disb.amount);
       const txDate = transfer_date || getWibDateString();
-      const newWalletBal = Number(targetWallet.balance) - amount;
-      const newProjectExpense = Number(project.current_expense) + amount;
-
+      const totalAmount = targets.reduce((sum, d) => sum + (Number(d.amount) || 0), 0);
+      const newWalletBal = Number(targetWallet.balance) - totalAmount;
       await trx.query('UPDATE wallets SET balance = ? WHERE id = ?', [newWalletBal, targetWallet.id]);
-      await trx.query('UPDATE projects SET current_expense = ? WHERE id = ?', [newProjectExpense, projectId]);
 
-      const txNotes = `Pencairan Cashback Client (${disb.ref_code}): ${disb.bank_name} ${disb.account_number} a.n ${disb.account_name}`;
-      const txRes = await trx.query(
-        `INSERT INTO transactions (user_id, company_id, project_id, invoice_number, wallet_id, category_id, type, amount, transaction_date, notes, receipt_url, is_client_visible, scope)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [reviewerUserId, companyId, projectId, project.invoice_number || null, targetWallet.id, null, 'expense', amount, txDate, txNotes, proof_url || null, 1, 'company']
-      );
+      let lastTxId = null;
+      for (const disb of targets) {
+        const projRows = await trx.query('SELECT * FROM projects WHERE id = ? AND company_id = ?', [disb.project_id, companyId]);
+        if (!projRows || projRows.length === 0) {
+          throw new Error(`Proyek #${disb.project_id} tidak ditemukan`);
+        }
+        const project = projRows[0];
+        const amt = Number(disb.amount) || 0;
+        const newProjectExpense = Number(project.current_expense) + amt;
 
-      await trx.query(
-        'UPDATE project_cashback_disbursements SET status = ?, proof_url = ?, paid_date = ?, reviewed_by = ?, reviewed_at = CURRENT_TIMESTAMP, review_notes = ?, transaction_id = ? WHERE id = ?',
-        ['disbursed', proof_url || null, txDate, reviewerUserId, review_notes ? String(review_notes).trim() : '', txRes.insertId, disbId]
-      );
+        await trx.query('UPDATE projects SET current_expense = ? WHERE id = ?', [newProjectExpense, project.id]);
+
+        const txNotes = `Pencairan Cashback Client (${disb.ref_code}): ${disb.bank_name} ${disb.account_number} a.n ${disb.account_name}`;
+        const txRes = await trx.query(
+          `INSERT INTO transactions (user_id, company_id, project_id, invoice_number, wallet_id, category_id, type, amount, transaction_date, notes, receipt_url, is_client_visible, scope)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [reviewerUserId, companyId, project.id, project.invoice_number || null, targetWallet.id, null, 'expense', amt, txDate, txNotes, proof_url || null, 1, 'company']
+        );
+        lastTxId = txRes.insertId;
+
+        await trx.query(
+          'UPDATE project_cashback_disbursements SET status = ?, proof_url = ?, paid_date = ?, reviewed_by = ?, reviewed_at = CURRENT_TIMESTAMP, review_notes = ?, transaction_id = ? WHERE id = ?',
+          ['disbursed', proof_url || null, txDate, reviewerUserId, review_notes ? String(review_notes).trim() : '', txRes.insertId, disb.id]
+        );
+      }
 
       return {
         success: true,
-        disbursement_id: Number(disbId),
+        disbursement_id: Number(targets[0].id),
+        disbursement_ids: targets.map(t => Number(t.id)),
         status: 'disbursed',
+        total_amount: totalAmount,
         paid_date: txDate,
         proof_url: proof_url || null,
-        transaction_id: txRes.insertId,
-        wallet_balance: newWalletBal,
-        project_expense: newProjectExpense
+        transaction_id: lastTxId,
+        wallet_balance: newWalletBal
       };
     });
   },
 
-  async rejectCashbackDisbursement(companyId, reviewerUserId, projectId, disbId, { review_notes = '' } = {}) {
+  async rejectCashbackBatchOrItem(companyId, reviewerUserId, { disbursement_ids, batch_ref, project_id, disbursement_id, review_notes = '' } = {}) {
     await ensureCashbackTable();
-    const disbRows = await db.query(
-      'SELECT * FROM project_cashback_disbursements WHERE id = ? AND project_id = ? AND company_id = ?',
-      [disbId, projectId, companyId]
+    const allCompDisbs = await db.query(
+      'SELECT * FROM project_cashback_disbursements WHERE company_id = ?',
+      [companyId]
     );
-    if (!disbRows || disbRows.length === 0) {
+    let targets = [];
+    if (Array.isArray(disbursement_ids) && disbursement_ids.length > 0) {
+      const idSet = new Set(disbursement_ids.map(Number));
+      targets = (allCompDisbs || []).filter(d => idSet.has(Number(d.id)));
+    } else if (batch_ref) {
+      targets = (allCompDisbs || []).filter(d => d.batch_ref === batch_ref);
+    } else if (disbursement_id) {
+      targets = (allCompDisbs || []).filter(
+        d => Number(d.id) === Number(disbursement_id) && (!project_id || Number(d.project_id) === Number(project_id))
+      );
+    }
+    if (targets.length === 0) {
       throw new Error('Pengajuan pencairan cashback tidak ditemukan');
     }
-    if (disbRows[0].status !== 'requested') {
+    if (targets.some(d => d.status !== 'requested')) {
       throw new Error('Pengajuan pencairan cashback ini sudah diproses sebelumnya');
     }
-    await db.query(
-      'UPDATE project_cashback_disbursements SET status = ?, reviewed_by = ?, reviewed_at = CURRENT_TIMESTAMP, review_notes = ? WHERE id = ?',
-      ['rejected', reviewerUserId, review_notes ? String(review_notes).trim() : 'Ditolak oleh tim perusahaan', disbId]
-    );
-    return { success: true, disbursement_id: Number(disbId), status: 'rejected' };
+
+    const noteText = review_notes ? String(review_notes).trim() : 'Ditolak oleh tim perusahaan';
+    for (const disb of targets) {
+      await db.query(
+        'UPDATE project_cashback_disbursements SET status = ?, reviewed_by = ?, reviewed_at = CURRENT_TIMESTAMP, review_notes = ? WHERE id = ?',
+        ['rejected', reviewerUserId, noteText, disb.id]
+      );
+    }
+    return {
+      success: true,
+      disbursement_id: Number(targets[0].id),
+      disbursement_ids: targets.map(t => Number(t.id)),
+      status: 'rejected'
+    };
+  },
+
+  async approveCashbackDisbursement(companyId, reviewerUserId, projectId, disbId, opts = {}) {
+    return this.approveCashbackBatchOrItem(companyId, reviewerUserId, {
+      project_id: projectId,
+      disbursement_id: disbId,
+      ...opts
+    });
+  },
+
+  async rejectCashbackDisbursement(companyId, reviewerUserId, projectId, disbId, opts = {}) {
+    return this.rejectCashbackBatchOrItem(companyId, reviewerUserId, {
+      project_id: projectId,
+      disbursement_id: disbId,
+      ...opts
+    });
   }
 };

@@ -200,6 +200,7 @@ export async function getPool() {
           CREATE TABLE IF NOT EXISTS project_cashback_disbursements (
             id INT AUTO_INCREMENT PRIMARY KEY,
             ref_code VARCHAR(40) NOT NULL UNIQUE,
+            batch_ref VARCHAR(40) NULL DEFAULT NULL,
             project_id INT NOT NULL,
             company_id INT NOT NULL,
             client_user_id INT NOT NULL,

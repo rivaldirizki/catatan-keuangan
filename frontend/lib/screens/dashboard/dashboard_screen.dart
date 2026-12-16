@@ -40,7 +40,8 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingObserver {
   int _currentTab = 0;
-  int _companySubTab = 0; // 0: Proyek, 1: Arus Kas, 2: Outstanding, 3: Modal (Hutang)
+  int _companySubTab = 0; // 0: Proyek, 1: Arus Kas, 2: Outstanding, 3: Modal (Hutang), 4: Cashback
+  String _cashbackStatusFilter = 'all';
   bool _isBalanceVisible = true;
   int? _selectedMemberFilterId; // null = semua anggota
 
@@ -4947,6 +4948,13 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                   _buildCompanySubTabChip(2, 'Outstanding', Icons.receipt_long_rounded),
                   const SizedBox(width: 8),
                   _buildCompanySubTabChip(3, 'Modal (Hutang)', Icons.handshake_rounded),
+                  const SizedBox(width: 8),
+                  _buildCompanySubTabChip(
+                    4,
+                    'Cashback',
+                    Icons.redeem_rounded,
+                    badgeCount: finance.pendingCashbackCount,
+                  ),
                 ],
               ),
             ),
@@ -4958,7 +4966,64 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
               _buildCompanyOutstandingProjectsSection(finance),
             ] else if (_companySubTab == 3) ...[
               _buildCompanyCapitalInvestmentsSection(finance),
+            ] else if (_companySubTab == 4) ...[
+              _buildCompanyCashbackDisbursementsSection(finance),
             ] else ...[
+            if (finance.pendingCashbackCount > 0) ...[
+              GestureDetector(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() => _companySubTab = 4);
+                },
+                child: Container(
+                  margin: const EdgeInsets.only(bottom: 14),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFFBEB),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.45)),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFEF3C7),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(Icons.redeem_rounded, size: 18, color: Color(0xFFB45309)),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${finance.pendingCashbackCount} Pengajuan Pencairan Cashback Client',
+                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF92400E)),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Total menunggu transfer: ${_formatRupiah(int.tryParse(finance.cashbackSummary['requested_amount']?.toString() ?? '0') ?? 0)}',
+                              style: const TextStyle(fontSize: 11.5, color: Color(0xFFB45309)),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFD97706),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Text('Proses', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white)),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
             // 3. DAFTAR PROYEK PERUSAHAAN
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -5558,7 +5623,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
     );
   }
 
-  Widget _buildCompanySubTabChip(int index, String label, IconData icon) {
+  Widget _buildCompanySubTabChip(int index, String label, IconData icon, {int badgeCount = 0}) {
     final isSelected = _companySubTab == index;
     return GestureDetector(
       onTap: () {
@@ -5588,6 +5653,24 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                 color: isSelected ? Colors.white : AppTheme.textPrimary,
               ),
             ),
+            if (badgeCount > 0) ...[
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                decoration: BoxDecoration(
+                  color: isSelected ? Colors.white : const Color(0xFFD97706),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  '$badgeCount',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    color: isSelected ? const Color(0xFF0F766E) : Colors.white,
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -5991,6 +6074,344 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
       child: Center(
         child: Text(message, style: const TextStyle(fontSize: 12.5, color: AppTheme.textSecondary)),
       ),
+    );
+  }
+
+  // ======================= SECTION: PENCAIRAN CASHBACK CLIENT =======================
+  Widget _buildCompanyCashbackDisbursementsSection(FinanceProvider finance) {
+    final summary = finance.cashbackSummary;
+    final allItems = finance.cashbackDisbursements;
+    final requestedCount = int.tryParse(summary['requested_count']?.toString() ?? '0') ?? 0;
+    final requestedAmount = int.tryParse(summary['requested_amount']?.toString() ?? '0') ?? 0;
+    final disbursedCount = int.tryParse(summary['disbursed_count']?.toString() ?? '0') ?? 0;
+    final disbursedAmount = int.tryParse(summary['disbursed_amount']?.toString() ?? '0') ?? 0;
+
+    final filteredItems = _cashbackStatusFilter == 'all'
+        ? allItems
+        : allItems.where((it) => (it['status']?.toString() ?? '') == _cashbackStatusFilter).toList();
+
+    Widget filterChip(String key, String label) {
+      final selected = _cashbackStatusFilter == key;
+      return GestureDetector(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          setState(() => _cashbackStatusFilter = key);
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: selected ? const Color(0xFF0F766E) : Colors.white,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: selected ? const Color(0xFF0F766E) : const Color(0xFFE2E8F0)),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+              color: selected ? Colors.white : AppTheme.textSecondary,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Row(
+          children: [
+            Icon(Icons.redeem_rounded, size: 18, color: Color(0xFF1C1C1E)),
+            SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                'Pencairan Cashback Client',
+                style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _buildMiniKpiTile(
+                'Menunggu Transfer ($requestedCount)',
+                _formatRupiah(requestedAmount),
+                const Color(0xFFD97706),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _buildMiniKpiTile(
+                'Sudah Dicairkan ($disbursedCount)',
+                _formatRupiah(disbursedAmount),
+                AppTheme.incomeGreen,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              filterChip('all', 'Semua (${allItems.length})'),
+              const SizedBox(width: 6),
+              filterChip('requested', 'Menunggu ($requestedCount)'),
+              const SizedBox(width: 6),
+              filterChip('disbursed', 'Sudah Dicairkan ($disbursedCount)'),
+              const SizedBox(width: 6),
+              filterChip('rejected', 'Ditolak'),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (filteredItems.isEmpty)
+          _buildEmptyReportBox('Belum ada pengajuan pencairan cashback client pada filter ini.')
+        else
+          ...filteredItems.map((item) {
+            final status = item['status']?.toString() ?? 'requested';
+            final isRequested = status == 'requested';
+            final isDisbursed = status == 'disbursed';
+            final amount = int.tryParse(item['amount']?.toString() ?? '0') ?? 0;
+            final refCode = item['ref_code']?.toString() ?? '-';
+            final batchRef = item['batch_ref']?.toString();
+            final clientName = item['client_name']?.toString() ?? 'Client';
+            final clientEmail = item['client_email']?.toString() ?? '';
+            final bankName = item['bank_name']?.toString() ?? '';
+            final accountNo = item['account_number']?.toString() ?? '';
+            final accountName = item['account_name']?.toString() ?? '';
+            final bankDisplay = item['bank_display']?.toString() ?? '';
+            final notes = item['notes']?.toString() ?? '';
+            final reviewNotes = item['review_notes']?.toString() ?? '';
+            final proofUrl = item['proof_url']?.toString() ?? '';
+            final paidDate = item['paid_date']?.toString().split('T').first ?? '';
+            final allocations = (item['allocations'] as List<dynamic>?) ?? [];
+            final disbIds = ((item['disbursement_ids'] as List<dynamic>?) ?? [])
+                .map((e) => int.tryParse(e.toString()) ?? 0)
+                .where((id) => id > 0)
+                .toList();
+            final primaryId = int.tryParse(item['primary_id']?.toString() ?? '') ?? (disbIds.isNotEmpty ? disbIds.first : 0);
+            final primaryProjectId = int.tryParse(item['primary_project_id']?.toString() ?? '') ?? 0;
+
+            final badgeColor = isDisbursed
+                ? AppTheme.incomeGreen
+                : (isRequested ? const Color(0xFFD97706) : AppTheme.expenseRed);
+            final badgeText = isDisbursed
+                ? 'Sudah Dicairkan'
+                : (isRequested ? 'Menunggu Transfer' : 'Ditolak');
+
+            return Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: isRequested ? const Color(0xFFF59E0B).withValues(alpha: 0.45) : const Color(0xFFE2E8F0),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    clientName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF1F5F9),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(refCode, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppTheme.textSecondary)),
+                                ),
+                              ],
+                            ),
+                            if (clientEmail.isNotEmpty)
+                              Text(clientEmail, style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            _formatRupiah(amount),
+                            style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
+                          ),
+                          const SizedBox(height: 4),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: badgeColor.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(badgeText, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: badgeColor)),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.account_balance_rounded, size: 15, color: Color(0xFF0F766E)),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                bankName.isNotEmpty || accountNo.isNotEmpty
+                                    ? '$bankName • $accountNo'
+                                    : (bankDisplay.isNotEmpty ? bankDisplay : '-'),
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
+                              ),
+                              if (accountName.isNotEmpty)
+                                Text('a.n. $accountName', style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
+                            ],
+                          ),
+                        ),
+                        if (accountNo.isNotEmpty)
+                          IconButton(
+                            onPressed: () {
+                              Clipboard.setData(ClipboardData(text: accountNo));
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('No rekening disalin: $accountNo')),
+                              );
+                            },
+                            icon: const Icon(Icons.copy_rounded, size: 15, color: AppTheme.textSecondary),
+                            tooltip: 'Salin Rekening',
+                            constraints: const BoxConstraints(),
+                            padding: const EdgeInsets.all(4),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (allocations.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    ...allocations.map((rawAlloc) {
+                      final alloc = rawAlloc as Map<String, dynamic>;
+                      final pName = alloc['project_name']?.toString() ?? 'Proyek';
+                      final pInv = alloc['invoice_number']?.toString() ?? '';
+                      final pAmt = int.tryParse(alloc['amount']?.toString() ?? '0') ?? 0;
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 3),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '${pInv.isNotEmpty ? "$pInv • " : ""}$pName',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 11.5, color: AppTheme.textSecondary),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(_formatRupiah(pAmt), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
+                          ],
+                        ),
+                      );
+                    }),
+                  ],
+                  if (notes.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text('Catatan client: $notes', style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
+                  ],
+                  if (isDisbursed && paidDate.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      'Tgl Transfer: $paidDate${reviewNotes.isNotEmpty ? " • $reviewNotes" : ""}',
+                      style: const TextStyle(fontSize: 11, color: AppTheme.incomeGreen, fontWeight: FontWeight.w600),
+                    ),
+                  ] else if (status == 'rejected' && reviewNotes.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text('Alasan ditolak: $reviewNotes', style: const TextStyle(fontSize: 11, color: AppTheme.expenseRed)),
+                  ],
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      if (proofUrl.isNotEmpty)
+                        TextButton.icon(
+                          onPressed: () => _openExternalProof(context, proofUrl, localFilename: 'bukti_cashback_$refCode'),
+                          icon: const Icon(Icons.visibility_outlined, size: 16),
+                          label: const Text('Lihat Bukti', style: TextStyle(fontSize: 12)),
+                        ),
+                      const Spacer(),
+                      if (isRequested) ...[
+                        TextButton(
+                          onPressed: () => _confirmRejectCashbackModal(
+                            context,
+                            finance: finance,
+                            refLabel: refCode,
+                            disbursementIds: disbIds,
+                            batchRef: batchRef,
+                            projectId: primaryProjectId,
+                            disbursementId: primaryId,
+                          ),
+                          style: TextButton.styleFrom(foregroundColor: AppTheme.expenseRed),
+                          child: const Text('Tolak', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                        ),
+                        const SizedBox(width: 6),
+                        ElevatedButton.icon(
+                          onPressed: () => _showApproveCashbackModal(
+                            context,
+                            finance: finance,
+                            auth: context.read<AuthProvider>(),
+                            amount: amount,
+                            refLabel: refCode,
+                            clientName: clientName,
+                            bankName: bankName,
+                            accountNumber: accountNo,
+                            accountName: accountName,
+                            allocations: allocations,
+                            disbursementIds: disbIds,
+                            batchRef: batchRef,
+                            projectId: primaryProjectId,
+                            disbursementId: primaryId,
+                          ),
+                          icon: const Icon(Icons.check_circle_outline_rounded, size: 15),
+                          label: const Text('Transfer & ACC', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF0F766E),
+                            foregroundColor: Colors.white,
+                            minimumSize: const Size(0, 34),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            );
+          }),
+      ],
     );
   }
 
@@ -7401,6 +7822,7 @@ class _ProjectDetailBottomSheetState extends State<_ProjectDetailBottomSheet> {
     final transactions = (_projectDetails?['transactions'] as List<dynamic>?) ?? [];
     final documents = (_projectDetails?['documents'] as List<dynamic>?) ?? [];
     final paymentClaims = (_projectDetails?['payment_claims'] as List<dynamic>?) ?? [];
+    final cashbackDisbursements = (_projectDetails?['cashback_disbursements'] as List<dynamic>?) ?? [];
 
     final name = proj?['name']?.toString() ?? widget.project.name;
     final description = proj?['description']?.toString() ?? widget.project.description;
@@ -7834,6 +8256,136 @@ class _ProjectDetailBottomSheetState extends State<_ProjectDetailBottomSheet> {
           ],
 
           // Dokumen Kelengkapan Proyek (PDF, Excel, PNG, JPG)
+          if (cashbackDisbursements.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Text(
+              'Pengajuan Pencairan Cashback Client (${cashbackDisbursements.length})',
+              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
+            ),
+            const SizedBox(height: 8),
+            ...cashbackDisbursements.map((rawCb) {
+              final cb = rawCb as Map<String, dynamic>;
+              final disbId = int.tryParse(cb['id']?.toString() ?? '') ?? 0;
+              final cbAmt = int.tryParse(cb['amount']?.toString() ?? '0') ?? 0;
+              final cbStatus = cb['status']?.toString() ?? 'requested';
+              final batchRef = cb['batch_ref']?.toString();
+              final bankName = cb['bank_name']?.toString() ?? '';
+              final accNo = cb['account_number']?.toString() ?? '';
+              final accName = cb['account_name']?.toString() ?? '';
+              final bankDisplay = cb['bank_display']?.toString() ?? '$bankName • $accNo';
+              final proofUrl = cb['proof_url']?.toString() ?? '';
+              final paidDate = cb['paid_date']?.toString().split('T').first ?? '';
+              final cbNotes = cb['notes']?.toString() ?? '';
+              final reviewNotes = cb['review_notes']?.toString() ?? '';
+              final isRequested = cbStatus == 'requested';
+              final isDisbursed = cbStatus == 'disbursed';
+              final badgeColor = isDisbursed
+                  ? AppTheme.incomeGreen
+                  : (isRequested ? AppTheme.warningOrange : AppTheme.expenseRed);
+              final refLabel = batchRef ?? 'CB-${disbId.toString().padLeft(4, '0')}';
+
+              return Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: isRequested ? AppTheme.warningOrange.withValues(alpha: 0.45) : const Color(0xFFE2E8F0)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(_formatRupiah(cbAmt), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(color: badgeColor.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(6)),
+                          child: Text(
+                            isDisbursed ? 'Sudah Dicairkan' : (isRequested ? 'Menunggu Transfer' : 'Ditolak'),
+                            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: badgeColor),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '$bankDisplay${accName.isNotEmpty ? " a.n. $accName" : ""}',
+                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary),
+                    ),
+                    if (batchRef != null && batchRef.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          'Bagian dari pengajuan batch $batchRef',
+                          style: const TextStyle(fontSize: 11, color: Color(0xFF0F766E), fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    if (cbNotes.isNotEmpty)
+                      Text('Catatan: $cbNotes', style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
+                    if (isDisbursed && paidDate.isNotEmpty)
+                      Text(
+                        'Tgl Transfer: $paidDate${reviewNotes.isNotEmpty ? " • $reviewNotes" : ""}',
+                        style: const TextStyle(fontSize: 11, color: AppTheme.incomeGreen, fontWeight: FontWeight.w600),
+                      ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        if (proofUrl.isNotEmpty)
+                          TextButton.icon(
+                            onPressed: () => _openExternalProof(context, proofUrl, localFilename: 'bukti_cashback_$disbId'),
+                            icon: const Icon(Icons.visibility_outlined, size: 16),
+                            label: const Text('Lihat Bukti', style: TextStyle(fontSize: 12)),
+                          ),
+                        const Spacer(),
+                        if (isRequested) ...[
+                          TextButton(
+                            onPressed: () => _confirmRejectCashbackModal(
+                              context,
+                              finance: context.read<FinanceProvider>(),
+                              refLabel: refLabel,
+                              batchRef: batchRef,
+                              projectId: widget.project.id,
+                              disbursementId: disbId,
+                              onSuccess: _fetchDetails,
+                            ),
+                            style: TextButton.styleFrom(foregroundColor: AppTheme.expenseRed),
+                            child: const Text('Tolak', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                          ),
+                          const SizedBox(width: 6),
+                          ElevatedButton(
+                            onPressed: () => _showApproveCashbackModal(
+                              context,
+                              finance: context.read<FinanceProvider>(),
+                              auth: context.read<AuthProvider>(),
+                              amount: cbAmt,
+                              refLabel: refLabel,
+                              bankName: bankName,
+                              accountNumber: accNo,
+                              accountName: accName,
+                              batchRef: batchRef,
+                              projectId: widget.project.id,
+                              disbursementId: disbId,
+                              onSuccess: _fetchDetails,
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF0F766E),
+                              foregroundColor: Colors.white,
+                              minimumSize: const Size(0, 34),
+                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                            ),
+                            child: const Text('Transfer & ACC', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ],
+
           const SizedBox(height: 14),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -8278,4 +8830,409 @@ class _ProjectDetailBottomSheetState extends State<_ProjectDetailBottomSheet> {
       ),
     );
   }
+}
+
+String _formatRupiahStatic(int amount) {
+  final fmt = NumberFormat.decimalPattern('id_ID');
+  return 'Rp ${fmt.format(amount)}';
+}
+
+Future<void> _openExternalProof(BuildContext context, String rawUrl, {String localFilename = 'bukti_cashback'}) async {
+  final cleanPath = rawUrl.trim();
+  if (cleanPath.isEmpty) return;
+  final lower = cleanPath.toLowerCase();
+  if (lower.endsWith('.png') || lower.endsWith('.jpg') || lower.endsWith('.jpeg') || lower.endsWith('.webp')) {
+    ReceiptUploadHelper.showReceiptZoomDialog(context, cleanPath);
+    return;
+  }
+  final root = ApiConstants.baseUrl.replaceAll('/api/v1', '');
+  final fullUrl = cleanPath.startsWith('http://') || cleanPath.startsWith('https://')
+      ? cleanPath
+      : '$root${cleanPath.startsWith('/') ? '' : '/'}$cleanPath';
+  final messenger = ScaffoldMessenger.of(context);
+  if (kIsWeb) {
+    final opened = openUrlInNewTab(fullUrl);
+    if (!opened && context.mounted) {
+      await Clipboard.setData(ClipboardData(text: fullUrl));
+      messenger.showSnackBar(SnackBar(content: Text('Popup diblokir browser. Link disalin: $fullUrl')));
+    }
+    return;
+  }
+  try {
+    final resp = await http.get(Uri.parse(fullUrl));
+    final dir = await getTemporaryDirectory();
+    final ext = lower.endsWith('.pdf') ? '.pdf' : '';
+    final f = File('${dir.path}/$localFilename$ext');
+    await f.writeAsBytes(resp.bodyBytes);
+    await OpenFilex.open(f.path);
+  } catch (e) {
+    if (context.mounted) {
+      messenger.showSnackBar(SnackBar(content: Text('Gagal membuka file: $e')));
+    }
+  }
+}
+
+Future<void> _showApproveCashbackModal(
+  BuildContext context, {
+  required FinanceProvider finance,
+  required AuthProvider auth,
+  required int amount,
+  required String refLabel,
+  String? clientName,
+  String? bankName,
+  String? accountNumber,
+  String? accountName,
+  List<dynamic> allocations = const [],
+  List<int>? disbursementIds,
+  String? batchRef,
+  int? projectId,
+  int? disbursementId,
+  VoidCallback? onSuccess,
+}) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final companyWallets = finance.wallets.where((w) => w.scope == 'company').toList();
+  int? selectedWalletId = companyWallets.isNotEmpty ? companyWallets.first.id : null;
+  String transferDate = WibDateUtils.todayDateString();
+  String? proofUrl;
+  String? proofLabel;
+  bool isUploadingProof = false;
+  bool isSubmitting = false;
+  final notesCtrl = TextEditingController();
+
+  await showDialog(
+    context: context,
+    builder: (dCtx) => StatefulBuilder(
+      builder: (dCtx, setDialogState) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Text('Transfer & ACC Cashback ($refLabel)', style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+        content: SingleChildScrollView(
+          child: SizedBox(
+            width: 420,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF0FDF4),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFBBF7D0)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (clientName != null && clientName.isNotEmpty)
+                        Text(clientName, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.textPrimary)),
+                      Text(
+                        _formatRupiahStatic(amount),
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF065F46)),
+                      ),
+                      if ((bankName ?? '').isNotEmpty || (accountNumber ?? '').isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          'Rekening: ${bankName ?? ''} • ${accountNumber ?? ''}${(accountName ?? '').isNotEmpty ? ' a.n. $accountName' : ''}',
+                          style: const TextStyle(fontSize: 11.5, color: Color(0xFF065F46)),
+                        ),
+                      ],
+                      if (allocations.length > 1) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          'Mencakup ${allocations.length} proyek (alokasi batch FIFO)',
+                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF047857)),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                if (companyWallets.isEmpty)
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEF2F2),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFFECACA)),
+                    ),
+                    child: const Text(
+                      'Belum ada Akun/Rekening Perusahaan. Saldo kas perusahaan tidak akan terpotong ke akun wallet tertentu.',
+                      style: TextStyle(fontSize: 11.5, color: AppTheme.expenseRed),
+                    ),
+                  )
+                else
+                  DropdownButtonFormField<int>(
+                    initialValue: selectedWalletId,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Sumber Rekening Perusahaan',
+                      border: OutlineInputBorder(),
+                      contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    ),
+                    items: companyWallets
+                        .map((w) => DropdownMenuItem<int>(
+                              value: w.id,
+                              child: Text('${w.name} (${_formatRupiahStatic(w.balance)})', overflow: TextOverflow.ellipsis),
+                            ))
+                        .toList(),
+                    onChanged: isSubmitting ? null : (v) => setDialogState(() => selectedWalletId = v),
+                  ),
+                const SizedBox(height: 12),
+                InkWell(
+                  onTap: isSubmitting
+                      ? null
+                      : () async {
+                          final nowWib = WibDateUtils.nowWib();
+                          final picked = await showDatePicker(
+                            context: dCtx,
+                            initialDate: DateTime.tryParse(transferDate) ?? nowWib,
+                            firstDate: DateTime(2020),
+                            lastDate: DateTime(2035),
+                          );
+                          if (picked != null && dCtx.mounted) {
+                            setDialogState(() => transferDate = WibDateUtils.formatDate(picked));
+                          }
+                        },
+                  child: InputDecorator(
+                    decoration: const InputDecoration(
+                      labelText: 'Tanggal Transfer (WIB)',
+                      border: OutlineInputBorder(),
+                      contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      suffixIcon: Icon(Icons.calendar_today_rounded, size: 18),
+                    ),
+                    child: Text(transferDate, style: const TextStyle(fontSize: 13.5)),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Text('Bukti Transfer (Opsional)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textSecondary)),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: (isSubmitting || isUploadingProof)
+                            ? null
+                            : () async {
+                                final picked = await ReceiptUploadHelper.showPickerSheet(dCtx);
+                                if (picked == null || !dCtx.mounted) return;
+                                setDialogState(() => isUploadingProof = true);
+                                try {
+                                  final url = await ReceiptUploadHelper.upload(auth, picked);
+                                  if (dCtx.mounted) {
+                                    setDialogState(() {
+                                      proofUrl = url;
+                                      proofLabel = picked.filename;
+                                    });
+                                  }
+                                } catch (e) {
+                                  messenger.showSnackBar(SnackBar(content: Text('Gagal upload foto: $e')));
+                                } finally {
+                                  if (dCtx.mounted) setDialogState(() => isUploadingProof = false);
+                                }
+                              },
+                        icon: const Icon(Icons.photo_camera_outlined, size: 16),
+                        label: const Text('Foto', style: TextStyle(fontSize: 12)),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: (isSubmitting || isUploadingProof)
+                            ? null
+                            : () async {
+                                final files = await FilePicker.pickFiles(
+                                  type: FileType.custom,
+                                  allowedExtensions: ['pdf', 'png', 'jpg', 'jpeg'],
+                                );
+                                if (files.isEmpty || !dCtx.mounted) return;
+                                final f = files.first;
+                                setDialogState(() => isUploadingProof = true);
+                                try {
+                                  final bytes = await f.readAsBytes();
+                                  final upRes = await auth.apiClient.postMultipart(
+                                    ApiConstants.uploadProjectDocument,
+                                    (!kIsWeb && f.path != null) ? File(f.path!) : null,
+                                    bytes: bytes,
+                                    filename: f.name,
+                                  );
+                                  if (dCtx.mounted) {
+                                    setDialogState(() {
+                                      proofUrl = upRes['file_url']?.toString();
+                                      proofLabel = f.name;
+                                    });
+                                  }
+                                } catch (e) {
+                                  messenger.showSnackBar(SnackBar(content: Text('Gagal upload file: $e')));
+                                } finally {
+                                  if (dCtx.mounted) setDialogState(() => isUploadingProof = false);
+                                }
+                              },
+                        icon: const Icon(Icons.attach_file_rounded, size: 16),
+                        label: const Text('File / PDF', style: TextStyle(fontSize: 12)),
+                      ),
+                    ),
+                  ],
+                ),
+                if (isUploadingProof)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 6),
+                    child: LinearProgressIndicator(minHeight: 3),
+                  ),
+                if (proofUrl != null && proofUrl!.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF0FDF4),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: const Color(0xFFBBF7D0)),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.check_circle_rounded, size: 15, color: AppTheme.incomeGreen),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            proofLabel ?? 'Bukti terunggah',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF065F46)),
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => setDialogState(() {
+                            proofUrl = null;
+                            proofLabel = null;
+                          }),
+                          icon: const Icon(Icons.close, size: 15),
+                          constraints: const BoxConstraints(),
+                          padding: EdgeInsets.zero,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                TextField(
+                  controller: notesCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Catatan Admin (Opsional)',
+                    hintText: 'Contoh: Sudah ditransfer via BCA',
+                    border: OutlineInputBorder(),
+                    contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  ),
+                  maxLines: 2,
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: isSubmitting ? null : () => Navigator.pop(dCtx),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: (isSubmitting || isUploadingProof)
+                ? null
+                : () async {
+                    setDialogState(() => isSubmitting = true);
+                    final ok = await finance.approveCompanyCashback(
+                      disbursementIds: disbursementIds,
+                      batchRef: batchRef,
+                      projectId: projectId,
+                      disbursementId: disbursementId,
+                      walletId: selectedWalletId,
+                      transferDate: transferDate,
+                      proofUrl: proofUrl,
+                      reviewNotes: notesCtrl.text,
+                    );
+                    if (dCtx.mounted) Navigator.pop(dCtx);
+                    if (ok) {
+                      onSuccess?.call();
+                      messenger.showSnackBar(
+                        const SnackBar(content: Text('Cashback di-ACC, saldo kas perusahaan & riwayat client telah diperbarui!')),
+                      );
+                    } else {
+                      messenger.showSnackBar(
+                        SnackBar(content: Text(finance.errorMessage ?? 'Gagal memproses pencairan cashback')),
+                      );
+                    }
+                  },
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F766E), foregroundColor: Colors.white),
+            child: isSubmitting
+                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                : const Text('Konfirmasi Transfer & ACC', style: TextStyle(fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    ),
+  );
+  notesCtrl.dispose();
+}
+
+Future<void> _confirmRejectCashbackModal(
+  BuildContext context, {
+  required FinanceProvider finance,
+  required String refLabel,
+  List<int>? disbursementIds,
+  String? batchRef,
+  int? projectId,
+  int? disbursementId,
+  VoidCallback? onSuccess,
+}) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final reasonCtrl = TextEditingController(text: 'Data rekening / nominal perlu konfirmasi ulang');
+  bool isSubmitting = false;
+
+  await showDialog(
+    context: context,
+    builder: (dCtx) => StatefulBuilder(
+      builder: (dCtx, setDialogState) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Text('Tolak Pengajuan ($refLabel)?', style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+        content: TextField(
+          controller: reasonCtrl,
+          decoration: const InputDecoration(
+            labelText: 'Alasan Penolakan',
+            border: OutlineInputBorder(),
+          ),
+          maxLines: 2,
+        ),
+        actions: [
+          TextButton(
+            onPressed: isSubmitting ? null : () => Navigator.pop(dCtx),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: isSubmitting
+                ? null
+                : () async {
+                    setDialogState(() => isSubmitting = true);
+                    final ok = await finance.rejectCompanyCashback(
+                      disbursementIds: disbursementIds,
+                      batchRef: batchRef,
+                      projectId: projectId,
+                      disbursementId: disbursementId,
+                      reason: reasonCtrl.text,
+                    );
+                    if (dCtx.mounted) Navigator.pop(dCtx);
+                    if (ok) {
+                      onSuccess?.call();
+                      messenger.showSnackBar(
+                        const SnackBar(content: Text('Pengajuan cashback ditolak & kuota cashback client dikembalikan.')),
+                      );
+                    } else {
+                      messenger.showSnackBar(
+                        SnackBar(content: Text(finance.errorMessage ?? 'Gagal menolak pengajuan cashback')),
+                      );
+                    }
+                  },
+            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.expenseRed, foregroundColor: Colors.white),
+            child: const Text('Tolak Pengajuan', style: TextStyle(fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    ),
+  );
+  reasonCtrl.dispose();
 }
